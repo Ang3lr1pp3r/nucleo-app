@@ -1,6 +1,6 @@
-import { WarmupDrill } from '../types';
+import { WarmupDrill, WarmupKey } from '../types';
 
-const LOWER_BODY_KETTLEBELL_WARMUP: WarmupDrill[] = [
+export const LOWER_BODY_KETTLEBELL_WARMUP: WarmupDrill[] = [
   {
     id: 'wu-cat-camel',
     name: 'Gato-Camello (Cat-Camel) en Cuadrupedia',
@@ -35,7 +35,7 @@ const LOWER_BODY_KETTLEBELL_WARMUP: WarmupDrill[] = [
   }
 ];
 
-const UPPER_BODY_PUSH_PULL_WARMUP: WarmupDrill[] = [
+export const UPPER_BODY_PUSH_PULL_WARMUP: WarmupDrill[] = [
   {
     id: 'wu-thoracic-open',
     name: 'Aperturas Torácicas Tumbado (Open Books)',
@@ -70,7 +70,7 @@ const UPPER_BODY_PUSH_PULL_WARMUP: WarmupDrill[] = [
   }
 ];
 
-const FULL_BODY_METABOLIC_WARMUP: WarmupDrill[] = [
+export const FULL_BODY_METABOLIC_WARMUP: WarmupDrill[] = [
   {
     id: 'wu-inchworm',
     name: 'Gusano Caminando (Inchworm) con Pausa en Plancha',
@@ -105,7 +105,7 @@ const FULL_BODY_METABOLIC_WARMUP: WarmupDrill[] = [
   }
 ];
 
-const LOWER_HIP_BARBELL_WARMUP: WarmupDrill[] = [
+export const LOWER_HIP_BARBELL_WARMUP: WarmupDrill[] = [
   {
     id: 'wu-ankle-rock',
     name: 'Movilidad de Tobillo contra Pared o Banco (Knee-to-Wall)',
@@ -162,4 +162,17 @@ const WARMUP_BY_PROGRAM_ID: Record<string, WarmupDrill[]> = {
 
 export function getWarmupsForProgram(programId: string): WarmupDrill[] {
   return WARMUP_BY_PROGRAM_ID[programId] || FULL_BODY_METABOLIC_WARMUP;
+}
+
+export const WARMUPS_BY_KEY: Record<WarmupKey, { label: string; drills: WarmupDrill[] }> = {
+  'inferior-kb': { label: 'Tren inferior y cadera', drills: LOWER_BODY_KETTLEBELL_WARMUP },
+  torso: { label: 'Hombros y torso', drills: UPPER_BODY_PUSH_PULL_WARMUP },
+  metabolico: { label: 'Cuerpo completo', drills: FULL_BODY_METABOLIC_WARMUP },
+  'inferior-barra': { label: 'Cadera y aproximación con barra', drills: LOWER_HIP_BARBELL_WARMUP }
+};
+
+export function getWarmupKeyForProgram(programId: string): WarmupKey {
+  const drills = getWarmupsForProgram(programId);
+  const found = (Object.keys(WARMUPS_BY_KEY) as WarmupKey[]).find((k) => WARMUPS_BY_KEY[k].drills === drills);
+  return found ?? 'metabolico';
 }

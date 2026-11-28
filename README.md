@@ -1,20 +1,63 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Núcleo · versión 2
 
-# Run and deploy your AI Studio app
+App de entrenamiento para perder grasa abdominal y ganar o mantener músculo. Funciona en el móvil como app instalable (PWA) y sin conexión.
 
-This contains everything you need to run your app locally.
+## Qué incluye
 
-View your app in AI Studio: https://ai.studio/apps/c5646450-3dd1-4b96-864f-f5d225f2cd02
+- **Generador de planes** según objetivo, experiencia, días por semana, duración, equipo, zonas de enfoque y molestias (rodilla, zona lumbar, hombro).
+- **Planes predefinidos**: Reto 60 días (fases 1 y 2) y plan avanzado de 6 días.
+- **Editor del plan**: series, repeticiones, peso y descanso por ejercicio; cambiar, añadir, quitar y reordenar.
+- **Progresión semanal**: +2,5 % de carga por semana y semana 4 de descarga.
+- **Modo entrenamiento** con registro de series, última marca de cada ejercicio, 1RM estimado y calentamiento.
+- **Descanso automático** al marcar cada serie: cuenta con la hora real (no se atrasa con la pantalla bloqueada), avisa con sonido y vibración y mantiene la pantalla encendida.
+- **Temporizador HIIT** (intervalos, EMOM y cronómetro) con bloques sugeridos.
+- **Biblioteca de 96 ejercicios** con técnica, respiración y error común.
+- **Cuerpo**: peso, cintura, pasos, relación cintura/altura y calculadora de calorías y proteína.
+- **Progreso**: índice de fuerza, semana actual y racha, volumen semanal, mejores marcas, series por grupo y reto de 60 días.
+- **Entrenador IA con Gemini** que conoce tu plan, tus sesiones y tus medidas, y propone cambios que tú decides aplicar.
+- **Tema claro, oscuro o del sistema** y copia de seguridad de tus datos en un archivo.
 
-## Run Locally
+Los datos de la versión 1 (mediciones, historial, pesos ajustados y plan activo) se conservan al actualizar.
 
-**Prerequisites:**  Node.js
+## Ejecutar en local
 
+Requisitos: Node.js 20 o superior.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```bash
+npm install
+cp .env.example .env.local   # y pon tu GEMINI_API_KEY
+npm run dev                  # http://localhost:3000
+```
+
+`npm run dev` arranca `server.ts`: sirve la app con Vite y expone `/api/coach`, que llama a Gemini con la clave del servidor. La clave nunca se envía al navegador.
+
+Si solo quieres la interfaz sin el entrenador IA: `npm run dev:web`.
+
+## Producción
+
+```bash
+npm run build   # genera dist/ (app) y dist-server/server.js (servidor)
+npm start       # sirve dist/ y la API en el puerto PORT (3000 por defecto)
+```
+
+Si publicas solo la carpeta `dist/` en un hosting estático, la app funciona entera salvo el entrenador IA, que muestra ajustes rápidos sin IA.
+
+## AI Studio
+
+1. Sube el proyecto.
+2. En **Secrets**, añade `GEMINI_API_KEY` con tu clave.
+3. La app arranca con `npm run dev`, que ya incluye el servidor del entrenador.
+
+## Estructura
+
+```
+server.ts               Servidor Express (API del entrenador + Vite/estáticos)
+server/coach.ts         Prompt, esquema de respuesta y validación de Gemini
+src/state/store.tsx     Estado de la app y guardado en el dispositivo
+src/lib/generator.ts    Generador de planes y alternativas
+src/lib/progression.ts  Progresión semanal y redondeo de pesos
+src/lib/reps.ts         Interpretación de repeticiones, tiempo y distancia
+src/lib/migrate.ts      Migración de datos de la versión 1
+src/data/               Ejercicios, planes, calentamientos y bloques HIIT
+src/components/         Pantallas y componentes
+```

@@ -1,6 +1,6 @@
-import { Exercise } from '../types';
+import { ExerciseBase } from '../types';
 
-export const EXERCISES: Exercise[] = [
+export const BASE_EXERCISES: ExerciseBase[] = [
   // KETTLEBELL
   {
     id: 'kb-swing',

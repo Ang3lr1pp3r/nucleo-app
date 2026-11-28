@@ -136,3 +136,12 @@ export function playTimerTone(
     // Ignore audio errors on restricted environments
   }
 }
+
+/** Vibración corta (si el dispositivo la admite). */
+export function buzz(pattern: number | number[] = [220, 90, 220]) {
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern);
+  } catch {
+    // Sin soporte de vibración
+  }
+}

@@ -24,9 +24,9 @@ export default defineConfig(() => {
           name: 'Núcleo — Entrenamiento Metabólico',
           short_name: 'Núcleo',
           description:
-            'Rutinas con mancuernas, kettlebells y máquinas para reducir grasa abdominal, temporizador HIIT y control de medidas.',
-          theme_color: '#0f172a',
-          background_color: '#f8fafc',
+            'Planes de entrenamiento a medida, temporizador de descanso y HIIT, y control de cintura y peso para reducir grasa abdominal.',
+          theme_color: '#0f1210',
+          background_color: '#0f1210',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',
@@ -55,6 +55,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2}'],
+          // Las llamadas al entrenador IA siempre van al servidor.
+          navigateFallbackDenylist: [/^\/api\//],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -88,14 +90,13 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

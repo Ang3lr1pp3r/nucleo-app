@@ -325,5 +325,15 @@ export const HIIT_PRESETS: HiitPreset[] = [
     rounds: 8,
     description: '30s a máxima intensidad en máquina de remo o Battle/Swing por 30s de recuperación nasal.',
     equipment: 'maquinas'
+  },
+  {
+    id: 'preset-bw-tabata',
+    name: 'Tabata Peso Corporal',
+    mode: 'hiit',
+    workSec: 20,
+    restSec: 10,
+    rounds: 8,
+    description: 'Alterna burpees y mountain climbers: 20s a tope por 10s de pausa. 4 minutos.',
+    equipment: 'corporal'
   }
 ];

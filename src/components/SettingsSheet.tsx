@@ -1,0 +1,165 @@
+import { useRef, useState } from 'react';
+import { Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { useStore, ThemePref } from '../state/store';
+import { playTimerTone, SoundStyle, unlockAudio } from '../utils/sound';
+import { PWAInstallButton } from './PWAInstallButton';
+import { GhostButton, Sheet, Toggle } from './ui';
+
+const BACKUP_KEYS = [
+  'nucleo_settings_v2',
+  'nucleo_plan_v2',
+  'nucleo_week_v2',
+  'nucleo_workouts_v1',
+  'nucleo_measurements_v1',
+  'nucleo_deficit_v1',
+  'nucleo_challenge60_days_v1',
+  'nucleo_theme_v2',
+  'nucleo_sound_style_v1',
+  'nucleo_muted_v1',
+  'nucleo_vibrate_v2'
+];
+
+export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { theme, setTheme, muted, setMuted, soundStyle, setSoundStyle, vibrate, setVibrate, toast } = useStore();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
+
+  const exportData = () => {
+    const data: Record<string, unknown> = { app: 'nucleo', version: 2, exportedAt: new Date().toISOString() };
+    BACKUP_KEYS.forEach((k) => {
+      try {
+        const v = localStorage.getItem(k);
+        if (v) data[k] = JSON.parse(v);
+      } catch {
+        /* clave ilegible: se omite */
+      }
+    });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nucleo-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Copia descargada');
+  };
+
+  const importData = async (file: File) => {
+    try {
+      const data = JSON.parse(await file.text());
+      if (data?.app !== 'nucleo') throw new Error('formato');
+      BACKUP_KEYS.forEach((k) => {
+        if (k in data) localStorage.setItem(k, JSON.stringify(data[k]));
+      });
+      setImportMsg('Copia restaurada. Recargando…');
+      window.setTimeout(() => window.location.reload(), 800);
+    } catch {
+      setImportMsg('Ese archivo no es una copia de Núcleo. Elige el .json que descargaste desde aquí.');
+    }
+  };
+
+  const themes: { id: ThemePref; label: string; icon: typeof Sun }[] = [
+    { id: 'light', label: 'Claro', icon: Sun },
+    { id: 'dark', label: 'Oscuro', icon: Moon },
+    { id: 'system', label: 'Sistema', icon: Monitor }
+  ];
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Ajustes" tall>
+      <h3 className="font-semibold text-sm text-muted mb-2 px-1">Tema</h3>
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tema">
+        {themes.map((t) => {
+          const Icon = t.icon;
+          const on = theme === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setTheme(t.id)}
+              className={`h-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 font-semibold text-sm ${
+                on ? 'border-accent bg-accent-soft text-acc' : 'border-transparent bg-surface-2'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <h3 className="font-semibold text-sm text-muted mt-6 mb-2 px-1">Sonido y aviso de descanso</h3>
+      <div className="bg-surface-2 rounded-[20px] divide-y divide-line">
+        <div className="flex items-center gap-3 px-4 py-3.5">
+          <span className="flex-1 font-semibold">Sonido</span>
+          <Toggle
+            label="Sonido"
+            on={!muted}
+            onChange={(v) => {
+              unlockAudio();
+              setMuted(!v);
+            }}
+          />
+        </div>
+        <div className="flex items-center gap-3 px-4 py-3.5">
+          <span className="flex-1">
+            <span className="block font-semibold">Vibración</span>
+            <span className="block text-xs text-muted">Al terminar cada descanso (Android)</span>
+          </span>
+          <Toggle label="Vibración" on={vibrate} onChange={setVibrate} />
+        </div>
+        <div className="px-4 py-3.5">
+          <div className="font-semibold mb-2">Tono</div>
+          <div className="flex gap-2">
+            {(['digital', 'campana', 'suave'] as SoundStyle[]).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => {
+                  unlockAudio();
+                  setSoundStyle(st);
+                  playTimerTone('start', false, st);
+                }}
+                className={`flex-1 h-10 rounded-xl text-sm font-bold capitalize border-2 ${
+                  soundStyle === st ? 'border-accent bg-accent-soft text-acc' : 'border-transparent bg-surface'
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <h3 className="font-semibold text-sm text-muted mt-6 mb-2 px-1">Tus datos</h3>
+      <p className="text-xs text-muted px-1 mb-2">
+        Todo se guarda solo en este dispositivo. Descarga una copia de vez en cuando para no perder tu historial si borras el navegador o cambias de teléfono.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <GhostButton onClick={exportData}>
+          <Download className="w-4 h-4" /> Descargar copia
+        </GhostButton>
+        <GhostButton onClick={() => fileRef.current?.click()}>
+          <Upload className="w-4 h-4" /> Restaurar copia
+        </GhostButton>
+      </div>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) importData(f);
+          e.target.value = '';
+        }}
+      />
+      {importMsg && <p className="text-sm mt-2 px-1">{importMsg}</p>}
+
+      <div className="mt-6">
+        <PWAInstallButton />
+      </div>
+    </Sheet>
+  );
+}

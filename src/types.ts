@@ -1,10 +1,23 @@
-export type EquipmentType = 'kettlebell' | 'mancuernas' | 'maquinas' | 'barra';
-
-export type TrainingFocus = 'Metabólico' | 'Fuerza Compuesta' | 'Hipertrofia' | 'Core Profundo';
+export type EquipmentType = 'kettlebell' | 'mancuernas' | 'maquinas' | 'barra' | 'corporal';
 
 export type PlanId = 'base-6' | 'recomp-60-p1' | 'recomp-60-p2';
 
-export interface Exercise {
+export type TrainingFocus = 'Metabólico' | 'Fuerza Compuesta' | 'Hipertrofia' | 'Core Profundo';
+
+/** Grupo muscular principal. "cuerpo" = ejercicios metabólicos de cuerpo completo o cardio. */
+export type MuscleGroup =
+  | 'pecho'
+  | 'espalda'
+  | 'hombros'
+  | 'brazos'
+  | 'piernas'
+  | 'gluteos'
+  | 'abdomen'
+  | 'cuerpo';
+
+export type Restriction = 'rodilla' | 'lumbar' | 'hombro';
+
+export interface ExerciseBase {
   id: string;
   name: string;
   equipment: EquipmentType;
@@ -21,17 +34,19 @@ export interface Exercise {
   alternativeId?: string;
 }
 
-export interface WorkoutSetLog {
-  id: string;
-  weightKg: number;
-  reps: string;
-  completed: boolean;
+export interface ExerciseMeta {
+  group: MuscleGroup;
+  sub?: 'biceps' | 'triceps';
+  compound?: boolean;
+  avoid?: Restriction[];
+  equipment?: EquipmentType;
 }
 
-export interface SessionExercise {
-  instanceId: string;
-  exerciseId: string;
-  sets: WorkoutSetLog[];
+export interface Exercise extends ExerciseBase {
+  group: MuscleGroup;
+  sub?: 'biceps' | 'triceps';
+  compound: boolean;
+  avoid: Restriction[];
 }
 
 export interface WarmupDrill {
@@ -42,6 +57,7 @@ export interface WarmupDrill {
   instruction: string;
 }
 
+/** Plantilla original de día (planes predefinidos). */
 export interface DayProgram {
   id: string;
   dayNumber: number;
@@ -64,6 +80,90 @@ export interface HiitPreset {
   description: string;
   equipment: EquipmentType;
 }
+
+/* ------------------------------------------------------------------ */
+/* Plan v2                                                             */
+/* ------------------------------------------------------------------ */
+
+export type Goal = 'grasa' | 'musculo' | 'definir' | 'fuerza' | 'condicion';
+export type Experience = 'principiante' | 'intermedio' | 'avanzado';
+export type SplitType = 'auto' | 'full' | 'torso-pierna' | 'empuje-tiron-pierna';
+
+export interface PlanSettings {
+  goal: Goal;
+  experience: Experience;
+  restrictions: Restriction[];
+  equipment: Record<EquipmentType, boolean>;
+  daysPerWeek: number;
+  durationMin: number;
+  focusZones: MuscleGroup[];
+  split: SplitType;
+  finisher: boolean;
+  warmup: boolean;
+}
+
+export interface PlanItem {
+  uid: string;
+  exerciseId: string;
+  sets: number;
+  reps: string;
+  restSec: number;
+  /** Peso de la semana 1. La progresión semanal se aplica encima. */
+  weightKg: number;
+}
+
+export interface PlanDay {
+  id: string;
+  title: string;
+  subtitle?: string;
+  items: PlanItem[];
+  finisherPresetId?: string;
+  warmupKey: WarmupKey;
+}
+
+export type WarmupKey = 'inferior-kb' | 'torso' | 'metabolico' | 'inferior-barra';
+
+export interface Plan {
+  id: string;
+  name: string;
+  source: 'generado' | 'plantilla';
+  templateId?: string;
+  days: PlanDay[];
+  createdAt: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sesión activa                                                       */
+/* ------------------------------------------------------------------ */
+
+export interface SessionSet {
+  weightKg: number;
+  reps: string;
+  done: boolean;
+}
+
+export interface SessionItem {
+  uid: string;
+  exerciseId: string;
+  targetReps: string;
+  restSec: number;
+  sets: SessionSet[];
+}
+
+export interface ActiveSession {
+  planId: string;
+  dayId: string;
+  dayTitle: string;
+  week: number;
+  startedAt: number;
+  items: SessionItem[];
+  warmupDone: Record<string, boolean>;
+  rest: { endsAt: number; total: number; label: string } | null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Historial y medidas (compatibles con la versión 1)                  */
+/* ------------------------------------------------------------------ */
 
 export interface BodyMeasurement {
   id: string;

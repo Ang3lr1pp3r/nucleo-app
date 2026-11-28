@@ -1,0 +1,412 @@
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Flame, Minus, Plus, Timer, Trophy } from 'lucide-react';
+import { EXERCISE_BY_ID } from '../data/catalog';
+import { HIIT_PRESETS } from '../data/programs';
+import { WARMUPS_BY_KEY } from '../data/warmups';
+import { useNow } from '../hooks/useNow';
+import { useWakeLock } from '../hooks/useWakeLock';
+import { parseReps, repsForOneRm, unitLabel, formatSeconds } from '../lib/reps';
+import { useStore, WorkoutSummary } from '../state/store';
+import { ActiveSession, SessionSet } from '../types';
+import { buzz, playTimerTone, unlockAudio } from '../utils/sound';
+import { ExerciseDetailSheet } from './ExerciseSheets';
+import { ExerciseThumb } from './MuscleFigure';
+import { GhostButton, PrimaryButton, Sheet, fmtNum } from './ui';
+
+function nextUp(s: ActiveSession): string {
+  for (const item of s.items) {
+    const i = item.sets.findIndex((x) => !x.done);
+    if (i >= 0) {
+      const e = EXERCISE_BY_ID[item.exerciseId];
+      const set = item.sets[i];
+      const kg = Number(set.weightKg) > 0 ? ` × ${fmtNum(Number(set.weightKg))} kg` : '';
+      return `${e?.name ?? ''} · serie ${i + 1}: ${set.reps}${kg}`;
+    }
+  }
+  return 'Era la última serie. Pulsa Terminar cuando quieras.';
+}
+
+export function SessionView({
+  onMinimize,
+  onOpenHiit,
+  onFinished
+}: {
+  onMinimize: () => void;
+  onOpenHiit: (presetId?: string) => void;
+  onFinished: (summary: WorkoutSummary | null) => void;
+}) {
+  const store = useStore();
+  const { session, patchSession, startRest, plan, settings, lastSetsFor, muted, soundStyle } = store;
+  const [techId, setTechId] = useState<string | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const now = useNow(Boolean(session), 1000);
+  useWakeLock(Boolean(session));
+
+  if (!session) return null;
+
+  const total = session.items.reduce((t, i) => t + i.sets.length, 0);
+  const done = session.items.reduce((t, i) => t + i.sets.filter((s) => s.done).length, 0);
+  const day = plan.days.find((d) => d.id === session.dayId);
+  const finisher = day?.finisherPresetId ? HIIT_PRESETS.find((p) => p.id === day.finisherPresetId) : undefined;
+  const warm = day && (plan.source === 'plantilla' || settings.warmup) ? WARMUPS_BY_KEY[day.warmupKey] : undefined;
+
+  const updateSet = (ii: number, si: number, patch: Partial<SessionSet>) =>
+    patchSession((s) => ({
+      ...s,
+      items: s.items.map((it, i) => (i !== ii ? it : { ...it, sets: it.sets.map((st, j) => (j === si ? { ...st, ...patch } : st)) }))
+    }));
+
+  const toggleSet = (ii: number, si: number) => {
+    unlockAudio();
+    const item = session.items[ii];
+    const willBeDone = !item.sets[si].done;
+    const nextState: ActiveSession = {
+      ...session,
+      items: session.items.map((it, i) => (i !== ii ? it : { ...it, sets: it.sets.map((st, j) => (j === si ? { ...st, done: willBeDone } : st)) }))
+    };
+    updateSet(ii, si, { done: willBeDone });
+    if (!willBeDone) return;
+    const remaining = nextState.items.some((it) => it.sets.some((x) => !x.done));
+    if (remaining && item.restSec > 0) {
+      playTimerTone('rest', muted, soundStyle);
+      startRest(item.restSec, nextUp(nextState));
+    } else if (!remaining) {
+      patchSession((s) => ({ ...s, rest: null }));
+      store.toast('¡Todas las series hechas! Pulsa Terminar');
+    }
+  };
+
+  const addSet = (ii: number) =>
+    patchSession((s) => ({
+      ...s,
+      items: s.items.map((it, i) => {
+        if (i !== ii) return it;
+        const last = it.sets[it.sets.length - 1];
+        return { ...it, sets: [...it.sets, { weightKg: last?.weightKg ?? 0, reps: last?.reps ?? it.targetReps, done: false }] };
+      })
+    }));
+
+  const removeSet = (ii: number) =>
+    patchSession((s) => ({
+      ...s,
+      items: s.items.map((it, i) => (i !== ii || it.sets.length <= 1 ? it : { ...it, sets: it.sets.slice(0, -1) }))
+    }));
+
+  return (
+    <div className="fixed inset-0 z-40 bg-bg animate-sheet">
+      <div className="max-w-[560px] mx-auto h-full flex flex-col pt-[env(safe-area-inset-top)]">
+        <header className="flex items-center gap-3 px-4 pt-4 pb-3">
+          <button
+            type="button"
+            onClick={onMinimize}
+            aria-label="Minimizar entrenamiento"
+            className="w-11 h-11 rounded-full bg-surface-2 border border-line grid place-items-center"
+          >
+            <ChevronDown className="w-5 h-5" />
+          </button>
+          <div className="flex-1 min-w-0">
+            <div className="font-semibold truncate">{session.dayTitle}</div>
+            <div className="font-display text-2xl font-bold text-acc tabular-nums leading-none">
+              {formatSeconds((now - session.startedAt) / 1000)}
+            </div>
+          </div>
+          <button type="button" onClick={() => setConfirmOpen(true)} className="h-10 px-4 rounded-full bg-accent text-accent-ink font-extrabold">
+            Terminar
+          </button>
+        </header>
+        <div className="mx-4 h-1.5 rounded-full bg-surface-2 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} aria-label="Series completadas">
+          <div className="h-full bg-accent transition-all" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+        </div>
+        <div className="text-xs text-muted px-4 pt-1.5 tabular-nums">
+          {done} de {total} series · semana {session.week}
+        </div>
+
+        <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-3 pb-56 space-y-3">
+          {warm && (
+            <div className="bg-surface rounded-[22px] p-4">
+              <div className="flex items-center gap-2 font-semibold mb-2">
+                <Flame className="w-5 h-5 text-acc" /> Calentamiento · {warm.label}
+              </div>
+              <ul className="space-y-1">
+                {warm.drills.map((d) => {
+                  const ok = Boolean(session.warmupDone[d.id]);
+                  return (
+                    <li key={d.id}>
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={ok}
+                        onClick={() => patchSession((s) => ({ ...s, warmupDone: { ...s.warmupDone, [d.id]: !ok } }))}
+                        className="w-full flex items-center gap-3 py-1.5 text-left text-sm"
+                      >
+                        <span className={`w-6 h-6 rounded-md grid place-items-center shrink-0 ${ok ? 'bg-accent text-accent-ink' : 'bg-surface-2'}`}>
+                          {ok && <Check className="w-4 h-4" strokeWidth={3} />}
+                        </span>
+                        <span className={`flex-1 ${ok ? 'text-muted line-through' : ''}`}>{d.name}</span>
+                        <span className="text-muted text-xs shrink-0">{d.durationOrReps}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {session.items.map((item, ii) => {
+            const e = EXERCISE_BY_ID[item.exerciseId];
+            if (!e) return null;
+            const allDone = item.sets.every((s) => s.done);
+            const last = lastSetsFor(item.exerciseId);
+            const unit = unitLabel(item.targetReps);
+            const showKg = item.sets.some((s) => Number(s.weightKg) > 0) || e.defaultWeightKg > 0;
+            const doneSets = item.sets.filter((s) => s.done);
+            const best = doneSets.reduce((m, s) => {
+              const r = repsForOneRm(s.reps);
+              const kg = Number(s.weightKg) || 0;
+              return r && kg > 0 ? Math.max(m, r === 1 ? kg : kg * (1 + r / 30)) : m;
+            }, 0);
+            return (
+              <article key={item.uid} className={`bg-surface rounded-[22px] p-4 ${allDone ? 'ring-2 ring-accent/50' : ''}`}>
+                <button type="button" onClick={() => setTechId(e.id)} className="w-full flex items-center gap-3 text-left">
+                  <ExerciseThumb group={e.group} size={44} />
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-semibold leading-tight">{e.name}</span>
+                    <span className="block text-xs text-muted mt-0.5">
+                      Meta {item.targetReps} · descanso {item.restSec} s · toca para ver la técnica
+                    </span>
+                  </span>
+                </button>
+                {last && (
+                  <div className="text-xs text-muted mt-2">
+                    Última vez: {last.map((s) => `${Number(s.weightKg) > 0 ? fmtNum(Number(s.weightKg)) + '×' : ''}${s.reps}`).join(' · ')}
+                  </div>
+                )}
+                <table className="w-full mt-3 text-sm">
+                  <thead>
+                    <tr className="text-[11px] uppercase tracking-wider text-dim">
+                      <th className="font-semibold w-10 text-left pl-1">Serie</th>
+                      {showKg && <th className="font-semibold">kg</th>}
+                      <th className="font-semibold">{unit}</th>
+                      <th className="w-12" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {item.sets.map((s, si) => (
+                      <tr key={si} className={s.done ? 'text-acc' : ''}>
+                        <td className="font-bold pl-2 py-1 tabular-nums">{si + 1}</td>
+                        {showKg && (
+                          <td className="py-1 text-center">
+                            <NumberField
+                              label={`Peso serie ${si + 1}`}
+                              value={Number(s.weightKg) || 0}
+                              done={s.done}
+                              onCommit={(v) => updateSet(ii, si, { weightKg: v })}
+                            />
+                          </td>
+                        )}
+                        <td className="py-1 text-center">
+                          <input
+                            aria-label={`${unit} serie ${si + 1}`}
+                            value={s.reps}
+                            inputMode={parseReps(s.reps).kind === 'reps' && !/c\//.test(s.reps) ? 'numeric' : 'text'}
+                            onChange={(ev) => updateSet(ii, si, { reps: ev.target.value })}
+                            className={`w-24 h-10 rounded-xl text-center font-bold tabular-nums ${s.done ? 'bg-accent-soft text-acc' : 'bg-surface-2'}`}
+                          />
+                        </td>
+                        <td className="py-1 text-right">
+                          <button
+                            type="button"
+                            aria-label={s.done ? `Desmarcar serie ${si + 1}` : `Marcar serie ${si + 1} como hecha`}
+                            onClick={() => toggleSet(ii, si)}
+                            className={`w-10 h-10 rounded-xl grid place-items-center ${s.done ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-dim'}`}
+                          >
+                            <Check className="w-5 h-5" strokeWidth={3} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="flex items-center gap-2 mt-2">
+                  <button type="button" onClick={() => addSet(ii)} className="h-9 px-3 rounded-full bg-surface-2 text-xs font-semibold inline-flex items-center gap-1">
+                    <Plus className="w-3.5 h-3.5" /> Serie
+                  </button>
+                  {item.sets.length > 1 && (
+                    <button type="button" onClick={() => removeSet(ii)} className="h-9 px-3 rounded-full bg-surface-2 text-xs font-semibold inline-flex items-center gap-1">
+                      <Minus className="w-3.5 h-3.5" /> Serie
+                    </button>
+                  )}
+                  {best > 0 && <span className="ml-auto text-xs text-muted tabular-nums">1RM estimado {fmtNum(best, 1)} kg</span>}
+                </div>
+              </article>
+            );
+          })}
+
+          {finisher && (
+            <div className="rounded-[22px] bg-accent-soft p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-acc">Para cerrar</div>
+              <div className="font-display text-2xl font-bold mt-1">{finisher.name}</div>
+              <p className="text-sm text-muted mt-1">{finisher.description}</p>
+              <button type="button" onClick={() => onOpenHiit(finisher.id)} className="mt-3 h-10 px-4 rounded-full bg-surface font-bold text-sm inline-flex items-center gap-2">
+                <Timer className="w-4 h-4" /> Abrir temporizador
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <RestTimer />
+
+      <ExerciseDetailSheet exerciseId={techId} onClose={() => setTechId(null)} />
+      <Sheet
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="¿Terminar el entrenamiento?"
+        subtitle={done ? `Guardaremos ${done} series en tu progreso.` : 'Aún no marcaste ninguna serie.'}
+      >
+        <div className="space-y-2.5">
+          {done > 0 && (
+            <PrimaryButton
+              onClick={() => {
+                setConfirmOpen(false);
+                onFinished(store.finishSession());
+              }}
+            >
+              <Trophy className="w-5 h-5" /> Terminar y guardar
+            </PrimaryButton>
+          )}
+          <GhostButton className="w-full" onClick={() => setConfirmOpen(false)}>
+            Seguir entrenando
+          </GhostButton>
+          <GhostButton
+            danger
+            className="w-full"
+            onClick={() => {
+              setConfirmOpen(false);
+              store.discardSession();
+              onFinished(null);
+            }}
+          >
+            Descartar sin guardar
+          </GhostButton>
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+/** Campo numérico que acepta coma decimal y solo guarda valores válidos. */
+function NumberField({ value, onCommit, label, done }: { value: number; onCommit: (v: number) => void; label: string; done: boolean }) {
+  const [draft, setDraft] = useState(String(value).replace('.', ','));
+  const [lastValue, setLastValue] = useState(value);
+  if (value !== lastValue) {
+    setLastValue(value);
+    setDraft(String(value).replace('.', ','));
+  }
+  return (
+    <input
+      aria-label={label}
+      inputMode="decimal"
+      value={draft}
+      onChange={(ev) => {
+        setDraft(ev.target.value);
+        const n = parseFloat(ev.target.value.replace(',', '.'));
+        if (Number.isFinite(n) && n >= 0) {
+          setLastValue(n);
+          onCommit(n);
+        }
+      }}
+      onBlur={() => setDraft(String(value).replace('.', ','))}
+      className={`w-20 h-10 rounded-xl text-center font-bold tabular-nums ${done ? 'bg-accent-soft text-acc' : 'bg-surface-2'}`}
+    />
+  );
+}
+
+/* ----------------------------------------------------------------------- */
+/* Temporizador de descanso                                                  */
+/* ----------------------------------------------------------------------- */
+
+function RestTimer() {
+  const { session, adjustRest, skipRest, muted, soundStyle, vibrate } = useStore();
+  const rest = session?.rest ?? null;
+  const now = useNow(Boolean(rest), 200);
+  const lastBeep = useRef<number>(-1);
+  const alerted = useRef<number>(0);
+
+  const left = rest ? (rest.endsAt - now) / 1000 : 0;
+  const over = Boolean(rest) && left <= 0;
+
+  useEffect(() => {
+    if (!rest) return;
+    const whole = Math.ceil(left);
+    if (whole <= 3 && whole >= 1 && lastBeep.current !== whole) {
+      lastBeep.current = whole;
+      playTimerTone('countdown', muted, soundStyle);
+    }
+    if (left <= 0 && alerted.current !== rest.endsAt) {
+      alerted.current = rest.endsAt;
+      // Si la app estuvo en segundo plano mucho tiempo no sonamos tarde.
+      if (left > -30) {
+        playTimerTone('start', muted, soundStyle);
+        if (vibrate) buzz();
+      }
+    }
+  }, [rest, left, muted, soundStyle, vibrate]);
+
+  const endsAt = rest?.endsAt;
+  useEffect(() => {
+    if (!over || endsAt === undefined) return;
+    const id = window.setTimeout(() => skipRest(), 2500);
+    return () => window.clearTimeout(id);
+  }, [over, endsAt, skipRest]);
+
+  if (!rest) return null;
+  const C = 2 * Math.PI * 46;
+  const frac = Math.max(0, Math.min(1, left / rest.total));
+
+  return (
+    <div className="fixed left-0 right-0 bottom-0 z-[45] pb-safe px-3 pointer-events-none">
+      <div
+        className={`pointer-events-auto max-w-[540px] mx-auto rounded-[28px] border border-line bg-surface/95 backdrop-blur-xl shadow-2xl p-4 grid grid-cols-[104px_1fr] gap-4 items-center animate-sheet`}
+        role="timer"
+        aria-label="Descanso"
+      >
+        <div className="relative w-[104px] h-[104px]">
+          <svg width="104" height="104" viewBox="0 0 104 104" className="-rotate-90">
+            <circle cx="52" cy="52" r="46" fill="none" stroke="var(--surface-2)" strokeWidth="9" />
+            <circle
+              cx="52"
+              cy="52"
+              r="46"
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray={C}
+              strokeDashoffset={C * (1 - frac)}
+              style={{ transition: 'stroke-dashoffset .2s linear' }}
+            />
+          </svg>
+          <output className={`absolute inset-0 grid place-items-center font-display text-[32px] font-bold tabular-nums ${over ? 'text-acc' : ''}`}>
+            {over ? '¡Ya!' : formatSeconds(Math.ceil(left))}
+          </output>
+        </div>
+        <div className="min-w-0">
+          <div className="text-xs font-bold uppercase tracking-wider text-acc">{over ? 'A por la siguiente' : 'Descanso'}</div>
+          <p className="text-sm text-muted mt-1 mb-3 line-clamp-2">{rest.label}</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => adjustRest(-15)} className="flex-1 h-10 rounded-xl bg-surface-2 font-bold text-sm">
+              −15 s
+            </button>
+            <button type="button" onClick={() => adjustRest(15)} className="flex-1 h-10 rounded-xl bg-surface-2 font-bold text-sm">
+              +15 s
+            </button>
+            <button type="button" onClick={skipRest} className="flex-1 h-10 rounded-xl bg-accent text-accent-ink font-bold text-sm">
+              Saltar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

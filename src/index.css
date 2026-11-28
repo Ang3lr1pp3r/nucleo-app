@@ -1,36 +1,164 @@
 @import "tailwindcss";
 
-@theme {
-  --font-display: "Outfit", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+/* Colores como tokens: el tema claro/oscuro solo cambia estas variables. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-dim: var(--dim);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-acc: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-overlay: var(--overlay);
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+:root {
+  --bg: #f2f4ee;
+  --surface: #ffffff;
+  --surface-2: #eaede5;
+  --line: #dde1d6;
+  --text: #151914;
+  --muted: #5c6459;
+  --dim: #899184;
+  --accent: #c6f35a;
+  --accent-ink: #172206;
+  --accent-text: #3f6212;
+  --accent-soft: #e7f5c6;
+  --danger: #c2410c;
+  --overlay: rgba(18, 22, 17, 0.45);
+  --body-fill: #d8dcd2;
+  --body-line: #c3c9bc;
+  --muscle: #8fc23a;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0f1210;
+  --surface: #1b1f1c;
+  --surface-2: #262b27;
+  --line: #323832;
+  --text: #eef2ea;
+  --muted: #9ba398;
+  --dim: #6c7469;
+  --accent: #c6f35a;
+  --accent-ink: #172206;
+  --accent-text: #c6f35a;
+  --accent-soft: #2d381b;
+  --danger: #ff8070;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --body-fill: #2a2f2b;
+  --body-line: #3a413b;
+  --muscle: #e0f5ad;
+  color-scheme: dark;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-tap-highlight-color: transparent;
   }
 
-  h1, h2, h3, .font-display {
+  body {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
     font-family: var(--font-display);
+    text-wrap: balance;
   }
 
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
   }
 
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
+  textarea:focus-visible,
   a:focus-visible {
-    outline: 2px solid #e11d48;
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .pb-safe {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .animate-sheet {
+    animation: sheet-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .animate-fade {
+    animation: fade-in 0.2s ease;
+  }
+}
+
+svg.fig .base {
+  fill: var(--body-fill);
+}
+svg.fig .r {
+  fill: var(--body-line);
+}
+svg.fig .r.on {
+  fill: var(--muscle);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
