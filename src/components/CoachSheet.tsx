@@ -242,11 +242,9 @@ export function CoachSheet({ open, onClose }: { open: boolean; onClose: () => vo
           <div className="rounded-2xl bg-surface-2 p-4 text-sm">
             <p className="font-semibold">El entrenador IA necesita el servidor de la app con tu clave de Gemini.</p>
             <p className="text-muted mt-1">
-              La versión publicada en GitHub Pages no tiene servidor, así que aquí solo están los ajustes rápidos.
+              En Vercel, añade <code className="font-mono text-text">GEMINI_API_KEY</code> en Settings → Environment Variables y vuelve a publicar. En AI Studio, en Secrets. En local, en el archivo <code className="font-mono text-text">.env.local</code>.
             </p>
-            <p className="text-muted mt-1">
-              En AI Studio, añade <code className="font-mono text-text">GEMINI_API_KEY</code> en Secrets. En local, ponla en el archivo <code className="font-mono text-text">.env.local</code> y arranca con <code className="font-mono text-text">npm run dev</code>.
-            </p>
+            <p className="text-muted mt-1">Mientras tanto tienes los ajustes rápidos de abajo.</p>
           </div>
         )}
 

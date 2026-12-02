@@ -1,6 +1,6 @@
-import { EquipmentType, Exercise, Goal, MuscleGroup, Restriction, SplitType, Experience } from '../types';
-import { BASE_EXERCISES } from './exercises';
-import { BASE_META, EXTRA_EXERCISES } from './exercisesExtra';
+import type { EquipmentType, Exercise, Goal, MuscleGroup, Restriction, SplitType, Experience } from '../types.js';
+import { BASE_EXERCISES } from './exercises.js';
+import { BASE_META, EXTRA_EXERCISES } from './exercisesExtra.js';
 
 export const EXERCISES: Exercise[] = [
   ...BASE_EXERCISES.map((e) => {

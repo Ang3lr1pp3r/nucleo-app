@@ -1,4 +1,4 @@
-import type { EquipmentType, Experience, Goal, MuscleGroup, PlanSettings, Restriction, SplitType } from '../types';
+import type { EquipmentType, Experience, Goal, MuscleGroup, PlanSettings, Restriction, SplitType } from '../types.js';
 
 export interface CoachTurn {
   role: 'user' | 'model';

@@ -40,7 +40,18 @@ npm run build   # genera dist/ (app) y dist-server/server.js (servidor)
 npm start       # sirve dist/ y la API en el puerto PORT (3000 por defecto)
 ```
 
-Si publicas solo la carpeta `dist/` en un hosting estático, la app funciona entera salvo el entrenador IA, que muestra ajustes rápidos sin IA.
+Si publicas solo la carpeta `dist/` en un hosting estático (por ejemplo GitHub Pages, con `VITE_BASE=/nucleo-app/ npx vite build`), la app funciona entera salvo el entrenador IA, que muestra ajustes rápidos sin IA.
+
+## Publicar en Vercel (repositorio privado, con entrenador IA)
+
+1. Entra en https://vercel.com con tu cuenta de GitHub y pulsa **Add New → Project**.
+2. Importa `nucleo-app`. Si no aparece, en **Adjust GitHub App Permissions** dale acceso al repositorio.
+3. Antes de pulsar **Deploy**, abre **Environment Variables** y añade `GEMINI_API_KEY` con tu clave.
+4. Pulsa **Deploy**. Cada cambio que se suba a `main` se publica solo.
+
+`vercel.json` ya indica cómo compilar. Las funciones de `api/coach/` hacen de servidor del entrenador y usan la misma lógica que `server.ts` (`server/handlers.ts`).
+
+Si cambias la clave en Vercel, vuelve a publicar (**Deployments → ⋯ → Redeploy**) para que se aplique.
 
 ## AI Studio
 
@@ -52,6 +63,8 @@ Si publicas solo la carpeta `dist/` en un hosting estático, la app funciona ent
 
 ```
 server.ts               Servidor Express (API del entrenador + Vite/estáticos)
+api/coach/              Funciones de Vercel (misma API que server.ts)
+server/handlers.ts      Lógica compartida de la API: validación y límite de uso
 server/coach.ts         Prompt, esquema de respuesta y validación de Gemini
 src/state/store.tsx     Estado de la app y guardado en el dispositivo
 src/lib/generator.ts    Generador de planes y alternativas

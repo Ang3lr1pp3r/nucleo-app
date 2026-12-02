@@ -1,4 +1,4 @@
-import { ExerciseBase } from '../types';
+import type { ExerciseBase } from '../types.js';
 
 export const BASE_EXERCISES: ExerciseBase[] = [
   // KETTLEBELL

@@ -1,4 +1,4 @@
-import { ExerciseBase, ExerciseMeta } from '../types';
+import type { ExerciseBase, ExerciseMeta } from '../types.js';
 
 type Extra = ExerciseBase & ExerciseMeta;
 

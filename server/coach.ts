@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
-import { EXERCISES, EXERCISE_BY_ID, GOALS, GROUP_LABELS } from '../src/data/catalog';
-import type { CoachEdit, CoachRequest, CoachResponse, CoachSettingsChanges } from '../src/lib/coachTypes';
+import { EXERCISES, EXERCISE_BY_ID, GOALS, GROUP_LABELS } from '../src/data/catalog.js';
+import type { CoachEdit, CoachRequest, CoachResponse, CoachSettingsChanges } from '../src/lib/coachTypes.js';
 
 /**
  * Modelos a probar en orden. Se puede fijar uno con GEMINI_MODEL.
