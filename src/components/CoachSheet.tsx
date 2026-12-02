@@ -74,7 +74,7 @@ export function CoachSheet({ open, onClose }: { open: boolean; onClose: () => vo
 
   useEffect(() => {
     if (!open || status) return;
-    fetch('/api/coach/status')
+    fetch(`${import.meta.env.BASE_URL}api/coach/status`)
       .then((r) => (r.ok ? r.json() : { available: false }))
       .then((s: CoachStatus) => setStatus(s))
       .catch(() => setStatus({ available: false }));
@@ -124,7 +124,7 @@ export function CoachSheet({ open, onClose }: { open: boolean; onClose: () => vo
       }
     };
     try {
-      const res = await fetch('/api/coach', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const res = await fetch(`${import.meta.env.BASE_URL}api/coach`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'No se pudo contactar con el entrenador.');
       const out = data as CoachResponse;
@@ -241,6 +241,9 @@ export function CoachSheet({ open, onClose }: { open: boolean; onClose: () => vo
         {offline && (
           <div className="rounded-2xl bg-surface-2 p-4 text-sm">
             <p className="font-semibold">El entrenador IA necesita el servidor de la app con tu clave de Gemini.</p>
+            <p className="text-muted mt-1">
+              La versión publicada en GitHub Pages no tiene servidor, así que aquí solo están los ajustes rápidos.
+            </p>
             <p className="text-muted mt-1">
               En AI Studio, añade <code className="font-mono text-text">GEMINI_API_KEY</code> en Secrets. En local, ponla en el archivo <code className="font-mono text-text">.env.local</code> y arranca con <code className="font-mono text-text">npm run dev</code>.
             </p>
