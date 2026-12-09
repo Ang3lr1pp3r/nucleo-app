@@ -168,7 +168,7 @@ export function SessionView({
             return (
               <article key={item.uid} className={`bg-surface rounded-[22px] p-4 ${allDone ? 'ring-2 ring-accent/50' : ''}`}>
                 <button type="button" onClick={() => setTechId(e.id)} className="w-full flex items-center gap-3 text-left">
-                  <ExerciseThumb group={e.group} size={44} />
+                  <ExerciseThumb group={e.group} exerciseId={e.id} size={64} animate />
                   <span className="flex-1 min-w-0">
                     <span className="block font-semibold leading-tight">{e.name}</span>
                     <span className="block text-xs text-muted mt-0.5">

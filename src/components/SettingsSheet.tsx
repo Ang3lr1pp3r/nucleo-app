@@ -160,6 +160,14 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       <div className="mt-6">
         <PWAInstallButton />
       </div>
+
+      <p className="text-xs text-muted mt-6 px-1">
+        Fotos de los ejercicios:{' '}
+        <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener noreferrer" className="font-semibold text-acc">
+          Free Exercise DB
+        </a>
+        , de dominio público.
+      </p>
     </Sheet>
   );
 }

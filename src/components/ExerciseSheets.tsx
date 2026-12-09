@@ -7,7 +7,8 @@ import { weightStep, weightForWeek, setsForWeek } from '../lib/progression';
 import { useStore } from '../state/store';
 import { EquipmentType, Exercise, MuscleGroup, PlanItem } from '../types';
 import { getYoutubeTechniqueUrl } from '../utils/youtube';
-import { ExerciseThumb } from './MuscleFigure';
+import { EXERCISE_PHOTOS } from '../data/photos';
+import { ExerciseMedia, ExerciseThumb } from './MuscleFigure';
 import { GhostButton, PrimaryButton, Sheet, Stepper, Tag, fmtNum } from './ui';
 
 /* ----------------------------------------------------------------------- */
@@ -33,8 +34,8 @@ export function ExerciseDetailSheet({
     >
       {e && (
         <div className="space-y-5">
-          <div className="flex gap-4 items-center">
-            <ExerciseThumb group={e.group} size={76} />
+          <ExerciseMedia exerciseId={e.id} group={e.group} name={e.name} />
+          <div>
             <div className="min-w-0">
               <h2 className="font-display text-[28px] leading-[1.05] font-bold">{e.name}</h2>
               <div className="flex flex-wrap gap-1.5 mt-2">
@@ -81,6 +82,7 @@ export function ExerciseDetailSheet({
               Precaución si tienes molestias en: {e.avoid.map((a) => (a === 'lumbar' ? 'zona lumbar' : a)).join(', ')}.
             </p>
           )}
+          {EXERCISE_PHOTOS[e.id] && <p className="text-[11px] text-dim">Fotos: Free Exercise DB (dominio público).</p>}
           <a
             href={getYoutubeTechniqueUrl(e.name)}
             target="_blank"
@@ -127,7 +129,7 @@ export function ItemEditorSheet({
   return (
     <Sheet open onClose={onClose} footer={<PrimaryButton onClick={onClose}>Listo</PrimaryButton>}>
       <div className="flex gap-3 items-center mb-4">
-        <ExerciseThumb group={e.group} />
+        <ExerciseThumb group={e.group} exerciseId={e.id} />
         <div className="min-w-0">
           <h2 className="font-display text-2xl font-bold leading-tight">{e.name}</h2>
           <button type="button" onClick={onTechnique} className="text-sm font-bold text-acc">
@@ -299,7 +301,7 @@ function ExercisePicker({
                 className="w-full flex items-center gap-3 py-2.5 text-left disabled:opacity-45"
                 onClick={() => onPick(e)}
               >
-                <ExerciseThumb group={e.group} size={44} />
+                <ExerciseThumb group={e.group} exerciseId={e.id} size={44} />
                 <span className="flex-1 min-w-0">
                   <span className="block font-semibold truncate">{e.name}</span>
                   <span className="block text-xs text-muted truncate">

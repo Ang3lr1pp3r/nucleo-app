@@ -74,7 +74,7 @@ export function LibraryView() {
         {list.map((e) => (
           <li key={e.id}>
             <button type="button" onClick={() => setDetail(e.id)} className="w-full flex items-center gap-3 py-2.5 text-left">
-              <ExerciseThumb group={e.group} />
+              <ExerciseThumb group={e.group} exerciseId={e.id} />
               <span className="flex-1 min-w-0">
                 <span className="block font-semibold truncate">{e.name}</span>
                 <span className="block text-xs text-muted truncate">

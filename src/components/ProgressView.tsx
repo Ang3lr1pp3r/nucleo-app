@@ -195,7 +195,7 @@ export function ProgressView({ onGoTrain }: { onGoTrain: () => void }) {
                     const gain = r.before > 0 ? r.kg - r.before : 0;
                     return (
                       <li key={id} className="flex items-center gap-3 py-2.5">
-                        <ExerciseThumb group={e?.group ?? 'cuerpo'} size={44} />
+                        <ExerciseThumb group={e?.group ?? 'cuerpo'} exerciseId={id} size={44} />
                         <span className="flex-1 min-w-0">
                           <span className="block font-semibold truncate">{e?.name ?? id}</span>
                           <span className="block text-xs text-muted">{r.reps} reps</span>

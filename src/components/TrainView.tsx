@@ -201,7 +201,7 @@ export function TrainView({
           return (
             <li key={it.uid} className="flex items-center gap-3 py-2.5">
               <button type="button" onClick={() => setTechId(e.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
-                <ExerciseThumb group={e.group} />
+                <ExerciseThumb group={e.group} exerciseId={e.id} />
                 <span className="min-w-0">
                   <span className="block font-semibold truncate">{e.name}</span>
                   <span className="block text-sm text-muted tabular-nums">

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Flame, PersonStanding } from 'lucide-react';
+import { exercisePhotos } from '../data/photos';
 import { EquipmentType, MuscleGroup } from '../types';
 
 /** Silueta frontal con las zonas musculares resaltadas. */
@@ -39,8 +41,31 @@ export function MuscleFigure({ groups, className = '' }: { groups: MuscleGroup |
   );
 }
 
-/** Miniatura cuadrada de un ejercicio: silueta o icono de cardio. */
-export function ExerciseThumb({ group, size = 52 }: { group: MuscleGroup; size?: number }) {
+/** Miniatura cuadrada de un ejercicio: foto si la hay, si no silueta o icono de cardio. */
+export function ExerciseThumb({
+  group,
+  exerciseId,
+  size = 52,
+  animate = false
+}: {
+  group: MuscleGroup;
+  exerciseId?: string;
+  size?: number;
+  animate?: boolean;
+}) {
+  const photos = exerciseId ? exercisePhotos(exerciseId) : null;
+  const [failed, setFailed] = useState(false);
+  if (photos && !failed) {
+    return (
+      <div style={{ width: size, height: size }} className="relative shrink-0 rounded-[14px] overflow-hidden bg-surface-2">
+        {animate ? (
+          <PhotoFrames photos={photos} alt="" className="absolute inset-0 w-full h-full object-cover" onError={() => setFailed(true)} />
+        ) : (
+          <img src={photos[0]} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} className="absolute inset-0 w-full h-full object-cover" />
+        )}
+      </div>
+    );
+  }
   if (group === 'cuerpo') {
     return (
       <div style={{ width: size, height: size }} className="shrink-0 rounded-[14px] bg-accent-soft text-acc grid place-items-center">
@@ -51,6 +76,98 @@ export function ExerciseThumb({ group, size = 52 }: { group: MuscleGroup; size?:
   return (
     <div style={{ width: size, height: size }} className="shrink-0 rounded-[14px] bg-surface-2 grid place-items-center overflow-hidden">
       <MuscleFigure groups={group} className="w-[86%] h-auto" />
+    </div>
+  );
+}
+
+function prefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+/** Alterna la foto de inicio y la de final para mostrar el movimiento. */
+function PhotoFrames({
+  photos,
+  alt,
+  className,
+  onError,
+  frame: forced
+}: {
+  photos: [string, string];
+  alt: string;
+  className: string;
+  onError?: () => void;
+  frame?: 0 | 1 | null;
+}) {
+  const [tick, setTick] = useState(0);
+  const auto = forced === undefined || forced === null;
+  useEffect(() => {
+    if (!auto || prefersReducedMotion()) return;
+    const id = window.setInterval(() => setTick((t) => t + 1), 1100);
+    return () => window.clearInterval(id);
+  }, [auto]);
+  const frame = auto ? tick % 2 : forced;
+  return (
+    <>
+      {photos.map((src, i) => (
+        <img
+          key={src}
+          src={src}
+          alt={i === 0 ? alt : ''}
+          aria-hidden={i === 0 ? undefined : true}
+          decoding="async"
+          onError={onError}
+          className={`${className} transition-opacity duration-300 ${frame === i ? 'opacity-100' : 'opacity-0'}`}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Imagen grande del ejercicio con su movimiento, o la silueta si no hay foto. */
+export function ExerciseMedia({ exerciseId, group, name }: { exerciseId: string; group: MuscleGroup; name: string }) {
+  const photos = exercisePhotos(exerciseId);
+  const [frame, setFrame] = useState<0 | 1 | null>(null);
+  const [failed, setFailed] = useState(false);
+  if (!photos || failed) {
+    return (
+      <div className="w-full aspect-[3/2] rounded-[22px] bg-surface-2 grid place-items-center">
+        {group === 'cuerpo' ? <Flame className="w-16 h-16 text-acc" /> : <MuscleFigure groups={group} className="h-[88%] w-auto" />}
+      </div>
+    );
+  }
+  const btn = (f: 0 | 1 | null, label: string) => (
+    <button
+      type="button"
+      onClick={() => setFrame(f)}
+      aria-pressed={frame === f}
+      className={`h-8 px-3 rounded-full text-xs font-bold backdrop-blur ${frame === f ? 'bg-accent text-accent-ink' : 'bg-black/55 text-white'}`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <figure className="relative w-full aspect-[3/2] rounded-[22px] overflow-hidden bg-surface-2">
+      <PhotoFrames photos={photos} alt={name} frame={frame} onError={() => setFailed(true)} className="absolute inset-0 w-full h-full object-cover" />
+      <div className="absolute left-2 bottom-2 flex gap-1.5">
+        {btn(null, 'Movimiento')}
+        {btn(0, 'Inicio')}
+        {btn(1, 'Final')}
+      </div>
+      <div className="absolute right-2 bottom-2">
+        <GroupBadge group={group} />
+      </div>
+    </figure>
+  );
+}
+
+function GroupBadge({ group }: { group: MuscleGroup }) {
+  return (
+    <div className="w-12 h-12 rounded-xl bg-black/55 backdrop-blur grid place-items-center" title="Zona trabajada">
+      <MuscleFigure groups={group} className="h-[86%] w-auto" />
     </div>
   );
 }
