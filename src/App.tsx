@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dumbbell, LineChart, PersonStanding, Play, Sparkles, Library, Trophy } from 'lucide-react';
+import { Dumbbell, LineChart, PersonStanding, Play, Library, Trophy } from 'lucide-react';
 import { StoreProvider, useStore, WorkoutSummary } from './state/store';
 import { useApplyTheme } from './hooks/useTheme';
 import { TrainView } from './components/TrainView';
@@ -8,7 +8,6 @@ import { HiitTimer } from './components/HiitTimer';
 import { LibraryView } from './components/LibraryView';
 import { BodyView } from './components/BodyView';
 import { ProgressView } from './components/ProgressView';
-import { CoachSheet } from './components/CoachSheet';
 import { SettingsSheet } from './components/SettingsSheet';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PrimaryButton, Sheet, fmtNum } from './components/ui';
@@ -38,7 +37,6 @@ function Shell() {
   const [tab, setTab] = useState<Tab>('entrenar');
   const [sessionMin, setSessionMin] = useState(false);
   const [hiit, setHiit] = useState<{ open: boolean; presetId?: string }>({ open: false });
-  const [coachOpen, setCoachOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [summary, setSummary] = useState<WorkoutSummary | null>(null);
   const now = useNow(Boolean(store.session) && sessionMin, 1000);
@@ -78,7 +76,7 @@ function Shell() {
 
       {/* Barra de pestañas */}
       <nav className="fixed left-0 right-0 bottom-0 z-30 pb-[max(14px,env(safe-area-inset-bottom))] pointer-events-none" aria-label="Navegación principal">
-        <div className="max-w-[560px] mx-auto px-3 flex items-center gap-2.5 pointer-events-auto">
+        <div className="max-w-[560px] mx-auto px-3 pointer-events-auto">
           <div className="flex-1 flex p-1.5 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-lg">
             {TABS.map((t) => {
               const Icon = t.icon;
@@ -102,16 +100,6 @@ function Shell() {
               );
             })}
           </div>
-          <button
-            type="button"
-            aria-label="Entrenador con IA"
-            title="Entrenador con IA"
-            onClick={() => setCoachOpen(true)}
-            className="w-16 h-16 shrink-0 rounded-full grid place-items-center text-acc border border-accent/30 shadow-lg"
-            style={{ background: 'radial-gradient(circle at 35% 30%, var(--accent-soft), var(--surface) 75%)' }}
-          >
-            <Sparkles className="w-7 h-7 fill-current" />
-          </button>
         </div>
       </nav>
 
@@ -127,7 +115,6 @@ function Shell() {
       )}
 
       <HiitTimer open={hiit.open} presetId={hiit.presetId} onClose={() => setHiit({ open: false })} />
-      <CoachSheet open={coachOpen} onClose={() => setCoachOpen(false)} />
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       <Sheet open={Boolean(summary)} onClose={() => setSummary(null)} footer={<PrimaryButton onClick={() => setSummary(null)}>Cerrar</PrimaryButton>}>

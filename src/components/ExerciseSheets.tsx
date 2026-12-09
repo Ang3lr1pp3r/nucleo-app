@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowRightLeft, ExternalLink, Plus, Search, Trash2, Check } from 'lucide-react';
-import { EXERCISES, EXERCISE_BY_ID, EQUIPMENT_LABELS, GROUP_LABELS } from '../data/catalog';
-import { alternativesFor, isAvailable } from '../lib/generator';
+import { ALL_EQUIPMENT, EXERCISES, EXERCISE_BY_ID, EQUIPMENT_LABELS, GROUP_LABELS, RESTRICTION_LABELS } from '../data/catalog';
+import { alternativesFor } from '../lib/generator';
 import { parseReps, withRepsNumber } from '../lib/reps';
 import { weightStep, weightForWeek, setsForWeek } from '../lib/progression';
 import { useStore } from '../state/store';
-import { Exercise, MuscleGroup, PlanItem } from '../types';
+import { EquipmentType, Exercise, MuscleGroup, PlanItem } from '../types';
 import { getYoutubeTechniqueUrl } from '../utils/youtube';
 import { ExerciseThumb } from './MuscleFigure';
 import { GhostButton, PrimaryButton, Sheet, Stepper, Tag, fmtNum } from './ui';
@@ -199,7 +199,146 @@ export function ItemEditorSheet({
 }
 
 /* ----------------------------------------------------------------------- */
-/* Cambiar por alternativa                                                   */
+/* Buscador de ejercicios por zona y equipo                                  */
+/* ----------------------------------------------------------------------- */
+
+const ZONES: (MuscleGroup | 'todas')[] = ['todas', 'pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
+type EquipFilter = 'mi-equipo' | 'todo' | EquipmentType;
+
+function normalize(t: string) {
+  return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+function ExercisePicker({
+  initialZone,
+  recommendedIds = [],
+  disabledIds,
+  actionIcon,
+  onPick
+}: {
+  initialZone: MuscleGroup | 'todas';
+  recommendedIds?: string[];
+  disabledIds: Set<string>;
+  actionIcon: 'swap' | 'add';
+  onPick: (e: Exercise) => void;
+}) {
+  const { settings } = useStore();
+  const [q, setQ] = useState('');
+  const [zone, setZone] = useState<MuscleGroup | 'todas'>(initialZone);
+  const [equip, setEquip] = useState<EquipFilter>('mi-equipo');
+
+  const list = useMemo(() => {
+    const needle = normalize(q.trim());
+    const filtered = EXERCISES.filter((e) => {
+      if (zone !== 'todas' && e.group !== zone) return false;
+      if (equip === 'mi-equipo' && !settings.equipment[e.equipment]) return false;
+      if (equip !== 'mi-equipo' && equip !== 'todo' && e.equipment !== equip) return false;
+      if (needle && !normalize(`${e.name} ${e.muscles}`).includes(needle)) return false;
+      return true;
+    });
+    const rank = (e: Exercise) => {
+      const r = recommendedIds.indexOf(e.id);
+      return r >= 0 ? r : 100 + (e.avoid.some((a) => settings.restrictions.includes(a)) ? 50 : 0);
+    };
+    return filtered.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'es'));
+  }, [q, zone, equip, settings, recommendedIds]);
+
+  const equipOptions: { id: EquipFilter; label: string }[] = [
+    { id: 'mi-equipo', label: 'Mi equipo' },
+    ...ALL_EQUIPMENT.map((k) => ({ id: k as EquipFilter, label: EQUIPMENT_LABELS[k] })),
+    { id: 'todo', label: 'Todo' }
+  ];
+
+  const chip = (on: boolean) =>
+    `shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold border ${on ? 'bg-accent-soft border-accent text-acc' : 'bg-surface-2 border-transparent text-muted'}`;
+
+  return (
+    <div>
+      <label className="flex items-center gap-2 h-12 px-4 rounded-2xl bg-surface-2 text-muted">
+        <Search className="w-5 h-5" />
+        <input
+          id="picker-search"
+          value={q}
+          onChange={(ev) => setQ(ev.target.value)}
+          placeholder="Buscar por nombre o músculo"
+          className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-dim"
+        />
+      </label>
+
+      <div className="text-xs font-bold uppercase tracking-wider text-muted mt-4 mb-2">Zona</div>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4" role="radiogroup" aria-label="Zona">
+        {ZONES.map((z) => (
+          <button key={z} type="button" role="radio" aria-checked={zone === z} onClick={() => setZone(z)} className={chip(zone === z)}>
+            {z === 'todas' ? 'Todas' : GROUP_LABELS[z]}
+          </button>
+        ))}
+      </div>
+
+      <div className="text-xs font-bold uppercase tracking-wider text-muted mt-3 mb-2">Equipo</div>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4" role="radiogroup" aria-label="Equipo">
+        {equipOptions.map((o) => (
+          <button key={o.id} type="button" role="radio" aria-checked={equip === o.id} onClick={() => setEquip(o.id)} className={chip(equip === o.id)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="text-xs text-muted mt-3 tabular-nums">
+        {list.length} {list.length === 1 ? 'ejercicio' : 'ejercicios'}
+      </div>
+      <ul className="divide-y divide-line mt-1">
+        {list.map((e) => {
+          const disabled = disabledIds.has(e.id);
+          const risky = e.avoid.filter((a) => settings.restrictions.includes(a));
+          const recommended = recommendedIds[0] === e.id;
+          return (
+            <li key={e.id}>
+              <button
+                type="button"
+                disabled={disabled}
+                className="w-full flex items-center gap-3 py-2.5 text-left disabled:opacity-45"
+                onClick={() => onPick(e)}
+              >
+                <ExerciseThumb group={e.group} size={44} />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-semibold truncate">{e.name}</span>
+                  <span className="block text-xs text-muted truncate">
+                    {GROUP_LABELS[e.group]} · {EQUIPMENT_LABELS[e.equipment]}
+                    {recommended && <b className="text-acc"> · recomendado</b>}
+                    {risky.length > 0 && <b className="text-danger"> · cuidado: {risky.map((r) => RESTRICTION_LABELS[r].toLowerCase()).join(', ')}</b>}
+                  </span>
+                </span>
+                {disabled ? (
+                  <Check className="w-5 h-5 text-acc" />
+                ) : actionIcon === 'swap' ? (
+                  <ArrowRightLeft className="w-4 h-4 text-muted" />
+                ) : (
+                  <Plus className="w-5 h-5 text-muted" />
+                )}
+              </button>
+            </li>
+          );
+        })}
+        {list.length === 0 && (
+          <li className="py-8 text-center text-muted text-sm">
+            Ningún ejercicio con esos filtros.
+            {equip === 'mi-equipo' && (
+              <>
+                {' '}
+                <button type="button" className="font-bold text-acc" onClick={() => setEquip('todo')}>
+                  Ver con todo el equipo
+                </button>
+              </>
+            )}
+          </li>
+        )}
+      </ul>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------- */
+/* Cambiar ejercicio                                                         */
 /* ----------------------------------------------------------------------- */
 
 export function SwapSheet({
@@ -214,43 +353,27 @@ export function SwapSheet({
   onClose: () => void;
 }) {
   const { settings, swapItem, toast } = useStore();
-  const alts = item ? alternativesFor(item.exerciseId, settings, excludeIds) : [];
   const current = item ? EXERCISE_BY_ID[item.exerciseId] : undefined;
+  const recommended = useMemo(
+    () => (item ? alternativesFor(item.exerciseId, settings, excludeIds).slice(0, 3).map((e) => e.id) : []),
+    [item, settings, excludeIds]
+  );
   return (
-    <Sheet
-      open={Boolean(item)}
-      onClose={onClose}
-      tall
-      title="Cambiar ejercicio"
-      subtitle={current ? `Alternativas para ${current.name}, con tu equipo` : undefined}
-    >
-      {alts.length === 0 && <p className="text-muted text-center py-8">No hay alternativas con tu equipo y restricciones.</p>}
-      <ul className="divide-y divide-line">
-        {alts.map((a, i) => (
-          <li key={a.id}>
-            <button
-              type="button"
-              className="w-full flex items-center gap-3 py-2.5 text-left"
-              onClick={() => {
-                if (!item) return;
-                swapItem(dayId, item.uid, a.id);
-                toast(`Cambiado por ${a.name}`);
-                onClose();
-              }}
-            >
-              <ExerciseThumb group={a.group} size={44} />
-              <span className="flex-1 min-w-0">
-                <span className="block font-semibold truncate">{a.name}</span>
-                <span className="block text-xs text-muted">
-                  {EQUIPMENT_LABELS[a.equipment]}
-                  {i === 0 && current?.alternativeId === a.id ? ' · alternativa recomendada' : ''}
-                </span>
-              </span>
-              <ArrowRightLeft className="w-4 h-4 text-muted" />
-            </button>
-          </li>
-        ))}
-      </ul>
+    <Sheet open={Boolean(item)} onClose={onClose} tall title="Cambiar ejercicio" subtitle={current ? `Ahora: ${current.name}` : undefined}>
+      {item && current && (
+        <ExercisePicker
+          key={item.uid}
+          initialZone={current.group}
+          recommendedIds={recommended}
+          disabledIds={new Set(excludeIds)}
+          actionIcon="swap"
+          onPick={(e) => {
+            swapItem(dayId, item.uid, e.id);
+            toast(`Cambiado por ${e.name}`);
+            onClose();
+          }}
+        />
+      )}
     </Sheet>
   );
 }
@@ -260,82 +383,22 @@ export function SwapSheet({
 /* ----------------------------------------------------------------------- */
 
 export function AddExerciseSheet({ dayId, open, onClose }: { dayId: string; open: boolean; onClose: () => void }) {
-  const { settings, addItem, plan, toast } = useStore();
-  const [q, setQ] = useState('');
-  const [group, setGroup] = useState<MuscleGroup | 'todos'>('todos');
-  const [showAll, setShowAll] = useState(false);
+  const { addItem, plan, toast } = useStore();
   const day = plan.days.find((d) => d.id === dayId);
   const have = new Set(day?.items.map((i) => i.exerciseId));
-
-  const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return EXERCISES.filter(
-      (e) =>
-        (showAll || isAvailable(e, settings)) &&
-        (group === 'todos' || e.group === group) &&
-        (!needle || e.name.toLowerCase().includes(needle) || e.muscles.toLowerCase().includes(needle))
-    );
-  }, [q, group, showAll, settings]);
-
-  const groups: (MuscleGroup | 'todos')[] = ['todos', 'pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
-
   return (
     <Sheet open={open} onClose={onClose} tall title="Añadir ejercicio" subtitle={day ? `A ${day.title}` : undefined}>
-      <label className="flex items-center gap-2 h-12 px-4 rounded-2xl bg-surface-2 text-muted">
-        <Search className="w-5 h-5" />
-        <input
-          id="add-search"
-          value={q}
-          onChange={(ev) => setQ(ev.target.value)}
-          placeholder="Buscar por nombre o músculo"
-          className="flex-1 min-w-0 bg-transparent outline-none text-text placeholder:text-dim"
+      {open && (
+        <ExercisePicker
+          initialZone="todas"
+          disabledIds={have}
+          actionIcon="add"
+          onPick={(e) => {
+            addItem(dayId, e.id);
+            toast(`Añadido: ${e.name}`);
+          }}
         />
-      </label>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 mt-3">
-        {groups.map((g) => (
-          <button
-            key={g}
-            type="button"
-            onClick={() => setGroup(g)}
-            className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold border ${
-              group === g ? 'bg-accent-soft border-accent text-acc' : 'bg-surface-2 border-transparent text-muted'
-            }`}
-          >
-            {g === 'todos' ? 'Todos' : GROUP_LABELS[g]}
-          </button>
-        ))}
-      </div>
-      <button type="button" onClick={() => setShowAll((v) => !v)} className="text-xs font-semibold text-muted mt-3">
-        {showAll ? 'Mostrar solo los que encajan con tu equipo' : 'Mostrar también los que no encajan con tu equipo'}
-      </button>
-      <ul className="divide-y divide-line mt-2">
-        {list.map((e: Exercise) => {
-          const added = have.has(e.id);
-          return (
-            <li key={e.id}>
-              <button
-                type="button"
-                disabled={added}
-                className="w-full flex items-center gap-3 py-2.5 text-left disabled:opacity-50"
-                onClick={() => {
-                  addItem(dayId, e.id);
-                  toast(`Añadido: ${e.name}`);
-                }}
-              >
-                <ExerciseThumb group={e.group} size={44} />
-                <span className="flex-1 min-w-0">
-                  <span className="block font-semibold truncate">{e.name}</span>
-                  <span className="block text-xs text-muted truncate">
-                    {GROUP_LABELS[e.group]} · {EQUIPMENT_LABELS[e.equipment]}
-                  </span>
-                </span>
-                {added ? <Check className="w-5 h-5 text-acc" /> : <Plus className="w-5 h-5 text-muted" />}
-              </button>
-            </li>
-          );
-        })}
-        {list.length === 0 && <li className="py-8 text-center text-muted">Ningún ejercicio coincide con la búsqueda.</li>}
-      </ul>
+      )}
     </Sheet>
   );
 }
