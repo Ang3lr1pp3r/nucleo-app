@@ -211,7 +211,7 @@ function normalize(t: string) {
   return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
-function ExercisePicker({
+export function ExercisePicker({
   initialZone,
   recommendedIds = [],
   disabledIds,

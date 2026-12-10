@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Flame, Minus, Plus, Timer, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Check, ChevronDown, Flame, Minus, MoreHorizontal, Plus, Timer, Trash2, Trophy } from 'lucide-react';
 import { EXERCISE_BY_ID } from '../data/catalog';
 import { HIIT_PRESETS } from '../data/programs';
 import { WARMUPS_BY_KEY } from '../data/warmups';
@@ -7,11 +7,13 @@ import { useNow } from '../hooks/useNow';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { parseReps, repsForOneRm, unitLabel, formatSeconds } from '../lib/reps';
 import { useStore, WorkoutSummary } from '../state/store';
-import { ActiveSession, SessionSet } from '../types';
+import { ActiveSession, Exercise, SessionItem, SessionSet } from '../types';
+import { alternativesFor, makeItem } from '../lib/generator';
+import { setsForWeek, weightForWeek } from '../lib/progression';
 import { buzz, playTimerTone, unlockAudio } from '../utils/sound';
-import { ExerciseDetailSheet } from './ExerciseSheets';
+import { ExerciseDetailSheet, ExercisePicker } from './ExerciseSheets';
 import { ExerciseThumb } from './MuscleFigure';
-import { GhostButton, PrimaryButton, Sheet, fmtNum } from './ui';
+import { GhostButton, PrimaryButton, Sheet, Toggle, fmtNum } from './ui';
 
 function nextUp(s: ActiveSession): string {
   for (const item of s.items) {
@@ -39,6 +41,9 @@ export function SessionView({
   const { session, patchSession, startRest, plan, settings, lastSetsFor, muted, soundStyle } = store;
   const [techId, setTechId] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [menuIdx, setMenuIdx] = useState<number | null>(null);
+  const [pickerFor, setPickerFor] = useState<{ mode: 'swap'; index: number } | { mode: 'add' } | null>(null);
+  const [alsoPlan, setAlsoPlan] = useState(false);
   const now = useNow(Boolean(session), 1000);
   useWakeLock(Boolean(session));
 
@@ -91,6 +96,92 @@ export function SessionView({
       ...s,
       items: s.items.map((it, i) => (i !== ii || it.sets.length <= 1 ? it : { ...it, sets: it.sets.slice(0, -1) }))
     }));
+
+  /* ------------------------- editar el entrenamiento ------------------------- */
+
+  const planDay = plan.days.find((d) => d.id === session.dayId);
+  const inPlan = (uid: string) => Boolean(planDay?.items.some((i) => i.uid === uid));
+
+  /** Prepara un ejercicio nuevo con la prescripción del plan y la progresión de la semana. */
+  const toSessionItem = (e: Exercise, keep?: { sets: number; restSec: number }): SessionItem => {
+    const it = makeItem(e, settings);
+    const kg = weightForWeek(it, session.week, e.equipment);
+    const count = keep?.sets ?? setsForWeek(it.sets, session.week);
+    return {
+      uid: it.uid,
+      exerciseId: e.id,
+      targetReps: it.reps,
+      restSec: keep?.restSec ?? it.restSec,
+      sets: Array.from({ length: Math.max(1, count) }, () => ({ weightKg: kg, reps: it.reps, done: false }))
+    };
+  };
+
+  const swapExercise = (index: number, e: Exercise) => {
+    const old = session.items[index];
+    const doneSets = old.sets.filter((x) => x.done);
+    const pending = old.sets.length - doneSets.length;
+    const fresh = toSessionItem(e, { sets: Math.max(1, pending), restSec: old.restSec });
+    patchSession((s) => {
+      const items = [...s.items];
+      if (doneSets.length) {
+        // Las series ya hechas se conservan; el ejercicio nuevo va justo después.
+        items[index] = { ...old, sets: doneSets };
+        items.splice(index + 1, 0, fresh);
+      } else {
+        items[index] = { ...fresh, uid: old.uid };
+      }
+      return { ...s, items };
+    });
+    if (alsoPlan && inPlan(old.uid)) store.swapItem(session.dayId, old.uid, e.id);
+    store.toast(alsoPlan ? `Cambiado hoy y en tu plan: ${e.name}` : `Cambiado solo hoy: ${e.name}`);
+  };
+
+  const addExercise = (e: Exercise) => {
+    patchSession((s) => ({ ...s, items: [...s.items, toSessionItem(e)] }));
+    if (alsoPlan) store.addItem(session.dayId, e.id);
+    store.toast(alsoPlan ? `Añadido hoy y a tu plan: ${e.name}` : `Añadido solo hoy: ${e.name}`);
+  };
+
+  const removeExercise = (index: number) => {
+    const old = session.items[index];
+    const doneSets = old.sets.filter((x) => x.done);
+    patchSession((s) => ({
+      ...s,
+      items: doneSets.length ? s.items.map((it, i) => (i === index ? { ...it, sets: doneSets } : it)) : s.items.filter((_, i) => i !== index)
+    }));
+    if (alsoPlan && inPlan(old.uid)) store.removeItem(session.dayId, old.uid);
+    store.toast(doneSets.length ? 'Quitadas las series pendientes' : 'Ejercicio quitado');
+  };
+
+  const moveExercise = (index: number, delta: number) => {
+    const j = index + delta;
+    if (j < 0 || j >= session.items.length) return;
+    const uid = session.items[index].uid;
+    patchSession((s) => {
+      const items = [...s.items];
+      [items[index], items[j]] = [items[j], items[index]];
+      return { ...s, items };
+    });
+    if (alsoPlan && inPlan(uid)) store.moveItem(session.dayId, uid, delta);
+    setMenuIdx(j);
+  };
+
+  const menuItem = menuIdx !== null ? session.items[menuIdx] : undefined;
+  const menuEx = menuItem ? EXERCISE_BY_ID[menuItem.exerciseId] : undefined;
+  const menuDone = menuItem ? menuItem.sets.filter((x) => x.done).length : 0;
+  const swapTarget = pickerFor?.mode === 'swap' ? session.items[pickerFor.index] : undefined;
+  const swapEx = swapTarget ? EXERCISE_BY_ID[swapTarget.exerciseId] : undefined;
+  const sessionIds = session.items.map((i) => i.exerciseId);
+
+  const planToggle = (
+    <div className="flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 mb-4">
+      <div className="flex-1">
+        <div className="font-semibold text-sm">Guardar también en mi plan</div>
+        <div className="text-xs text-muted">{alsoPlan ? 'El cambio se repetirá en las próximas semanas' : 'Solo cambia el entrenamiento de hoy'}</div>
+      </div>
+      <Toggle label="Guardar también en mi plan" on={alsoPlan} onChange={setAlsoPlan} />
+    </div>
+  );
 
   return (
     <div className="fixed inset-0 z-40 bg-bg animate-sheet">
@@ -167,15 +258,28 @@ export function SessionView({
             }, 0);
             return (
               <article key={item.uid} className={`bg-surface rounded-[22px] p-4 ${allDone ? 'ring-2 ring-accent/50' : ''}`}>
-                <button type="button" onClick={() => setTechId(e.id)} className="w-full flex items-center gap-3 text-left">
-                  <ExerciseThumb group={e.group} exerciseId={e.id} size={64} animate />
-                  <span className="flex-1 min-w-0">
-                    <span className="block font-semibold leading-tight">{e.name}</span>
-                    <span className="block text-xs text-muted mt-0.5">
-                      Meta {item.targetReps} · descanso {item.restSec} s · toca para ver la técnica
+                <div className="flex items-start gap-2">
+                  <button type="button" onClick={() => setTechId(e.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+                    <ExerciseThumb group={e.group} exerciseId={e.id} size={64} animate />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold leading-tight">{e.name}</span>
+                      <span className="block text-xs text-muted mt-0.5">
+                        Meta {item.targetReps} · descanso {item.restSec} s · toca para ver la técnica
+                      </span>
                     </span>
-                  </span>
-                </button>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Editar ${e.name}`}
+                    onClick={() => {
+                      setAlsoPlan(false);
+                      setMenuIdx(ii);
+                    }}
+                    className="w-10 h-10 shrink-0 rounded-full grid place-items-center text-muted bg-surface-2"
+                  >
+                    <MoreHorizontal className="w-5 h-5" />
+                  </button>
+                </div>
                 {last && (
                   <div className="text-xs text-muted mt-2">
                     Última vez: {last.map((s) => `${Number(s.weightKg) > 0 ? fmtNum(Number(s.weightKg)) + '×' : ''}${s.reps}`).join(' · ')}
@@ -242,6 +346,17 @@ export function SessionView({
             );
           })}
 
+          <button
+            type="button"
+            onClick={() => {
+              setAlsoPlan(false);
+              setPickerFor({ mode: 'add' });
+            }}
+            className="w-full h-14 rounded-[22px] border-2 border-dashed border-line text-muted font-semibold flex items-center justify-center gap-2 hover:text-text"
+          >
+            <Plus className="w-5 h-5" /> Añadir ejercicio
+          </button>
+
           {finisher && (
             <div className="rounded-[22px] bg-accent-soft p-4">
               <div className="text-xs font-bold uppercase tracking-wider text-acc">Para cerrar</div>
@@ -258,11 +373,76 @@ export function SessionView({
       <RestTimer />
 
       <ExerciseDetailSheet exerciseId={techId} onClose={() => setTechId(null)} />
+
+      <Sheet
+        open={Boolean(menuItem && menuEx)}
+        onClose={() => setMenuIdx(null)}
+        title={menuEx?.name}
+        subtitle={menuDone ? `Ya hiciste ${menuDone} ${menuDone === 1 ? 'serie' : 'series'}: se guardan aunque cambies o quites el ejercicio.` : 'Edita el entrenamiento sin terminarlo'}
+      >
+        {menuItem && menuIdx !== null && (
+          <>
+            {planToggle}
+            <div className="grid grid-cols-2 gap-2">
+              <GhostButton
+                onClick={() => {
+                  setPickerFor({ mode: 'swap', index: menuIdx });
+                  setMenuIdx(null);
+                }}
+              >
+                <ArrowRightLeft className="w-4 h-4" /> Cambiar
+              </GhostButton>
+              <GhostButton
+                danger
+                onClick={() => {
+                  removeExercise(menuIdx);
+                  setMenuIdx(null);
+                }}
+              >
+                <Trash2 className="w-4 h-4" /> {menuDone ? 'Quitar pendientes' : 'Quitar'}
+              </GhostButton>
+              <GhostButton className={menuIdx === 0 ? 'opacity-40 pointer-events-none' : ''} onClick={() => moveExercise(menuIdx, -1)}>
+                <ArrowUp className="w-4 h-4" /> Subir
+              </GhostButton>
+              <GhostButton className={menuIdx === session.items.length - 1 ? 'opacity-40 pointer-events-none' : ''} onClick={() => moveExercise(menuIdx, 1)}>
+                <ArrowDown className="w-4 h-4" /> Bajar
+              </GhostButton>
+            </div>
+          </>
+        )}
+      </Sheet>
+
+      <Sheet
+        open={Boolean(pickerFor)}
+        onClose={() => setPickerFor(null)}
+        tall
+        title={pickerFor?.mode === 'swap' ? 'Cambiar ejercicio' : 'Añadir ejercicio'}
+        subtitle={pickerFor?.mode === 'swap' && swapEx ? `Ahora: ${swapEx.name}` : `A ${session.dayTitle}`}
+      >
+        {pickerFor && (
+          <>
+            {planToggle}
+            <ExercisePicker
+              key={pickerFor.mode === 'swap' ? `s-${pickerFor.index}` : 'add'}
+              initialZone={pickerFor.mode === 'swap' && swapEx ? swapEx.group : 'todas'}
+              recommendedIds={swapTarget ? alternativesFor(swapTarget.exerciseId, settings, sessionIds).slice(0, 3).map((x) => x.id) : []}
+              disabledIds={new Set(sessionIds)}
+              actionIcon={pickerFor.mode === 'swap' ? 'swap' : 'add'}
+              onPick={(ex) => {
+                if (pickerFor.mode === 'swap') swapExercise(pickerFor.index, ex);
+                else addExercise(ex);
+                setPickerFor(null);
+              }}
+            />
+          </>
+        )}
+      </Sheet>
+
       <Sheet
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         title="¿Terminar el entrenamiento?"
-        subtitle={done ? `Guardaremos ${done} series en tu progreso.` : 'Aún no marcaste ninguna serie.'}
+        subtitle={done ? `Guardaremos ${done} ${done === 1 ? 'serie' : 'series'} en tu progreso.` : 'Aún no marcaste ninguna serie.'}
       >
         <div className="space-y-2.5">
           {done > 0 && (
@@ -277,6 +457,16 @@ export function SessionView({
           )}
           <GhostButton className="w-full" onClick={() => setConfirmOpen(false)}>
             Seguir entrenando
+          </GhostButton>
+          <GhostButton
+            className="w-full"
+            onClick={() => {
+              setConfirmOpen(false);
+              setAlsoPlan(false);
+              setPickerFor({ mode: 'add' });
+            }}
+          >
+            <Plus className="w-4 h-4" /> Añadir otro ejercicio y seguir
           </GhostButton>
           <GhostButton
             danger
