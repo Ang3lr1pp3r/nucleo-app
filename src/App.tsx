@@ -33,7 +33,7 @@ export default function App() {
 
 function Shell() {
   const store = useStore();
-  useApplyTheme(store.theme);
+  useApplyTheme(store.theme, store.accent);
   const [tab, setTab] = useState<Tab>('entrenar');
   const [sessionMin, setSessionMin] = useState(false);
   const [hiit, setHiit] = useState<{ open: boolean; presetId?: string }>({ open: false });

@@ -255,7 +255,7 @@ export function TrainView({
           <button
             type="button"
             onClick={() => onStart(day.id)}
-            className="pointer-events-auto w-full h-14 rounded-full bg-accent text-accent-ink font-extrabold text-[17px] flex items-center justify-center gap-2 shadow-[0_10px_30px_-8px_rgba(198,243,90,.45)] active:scale-[0.99]"
+            className="pointer-events-auto w-full h-14 rounded-full bg-accent text-accent-ink font-extrabold text-[17px] flex items-center justify-center gap-2 shadow-accent active:scale-[0.99]"
             data-start-session
           >
             <Play className="w-5 h-5 fill-current" />

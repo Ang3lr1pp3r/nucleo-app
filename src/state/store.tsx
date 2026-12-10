@@ -16,6 +16,7 @@ import { initialPlan, initialSettings } from '../lib/migrate';
 import { setsForWeek, weightForWeek } from '../lib/progression';
 import { repsForVolume } from '../lib/reps';
 import { SoundStyle } from '../utils/sound';
+import { AccentId, DEFAULT_ACCENT, isAccentId } from '../data/palettes';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
@@ -46,6 +47,7 @@ function useStoreValue() {
   const [soundStyle, setSoundStyle] = useLocalStorage<SoundStyle>('nucleo_sound_style_v1', 'digital');
   const [vibrate, setVibrate] = useLocalStorage<boolean>('nucleo_vibrate_v2', true);
   const [theme, setTheme] = useLocalStorage<ThemePref>('nucleo_theme_v2', 'dark');
+  const [accent, setAccent] = useLocalStorage<AccentId>('nucleo_accent_v2', DEFAULT_ACCENT);
   const [challengeDays, setChallengeDays] = useLocalStorage<number[]>('nucleo_challenge60_days_v1', []);
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ id: number; text: string } | null>(null);
@@ -310,6 +312,8 @@ function useStoreValue() {
     setVibrate,
     theme,
     setTheme,
+    accent: isAccentId(accent) ? accent : DEFAULT_ACCENT,
+    setAccent,
     challengeDays,
     setChallengeDays,
     toast,

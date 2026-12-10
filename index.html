@@ -34,6 +34,8 @@
           var pref = JSON.parse(localStorage.getItem('nucleo_theme_v2') || '"dark"');
           var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+          var accent = JSON.parse(localStorage.getItem('nucleo_accent_v2') || '"lima"');
+          if (typeof accent === 'string' && /^[a-z]+$/.test(accent)) document.documentElement.setAttribute('data-accent', accent);
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'dark');
         }

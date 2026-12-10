@@ -15,7 +15,7 @@ App de entrenamiento para perder grasa abdominal y ganar o mantener músculo. Fu
 - **Buscador al cambiar o añadir ejercicios**, por nombre, zona y equipo, con alternativas recomendadas.
 - **Cuerpo**: peso, cintura, pasos, relación cintura/altura y calculadora de calorías y proteína.
 - **Progreso**: índice de fuerza, semana actual y racha, volumen semanal, mejores marcas, series por grupo y reto de 60 días.
-- **Tema claro, oscuro o del sistema** y copia de seguridad de tus datos en un archivo.
+- **Tema claro, oscuro o del sistema**, **8 colores de acento** (lima, naranja, coral, rosa, violeta, azul, turquesa y amarillo) y copia de seguridad de tus datos en un archivo.
 
 Los datos de la versión 1 (mediciones, historial, pesos ajustados y plan activo) se conservan al actualizar.
 

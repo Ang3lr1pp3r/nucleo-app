@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { Check, Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
+import { ACCENT_PALETTES } from '../data/palettes';
 import { useStore, ThemePref } from '../state/store';
 import { playTimerTone, SoundStyle, unlockAudio } from '../utils/sound';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -14,13 +15,14 @@ const BACKUP_KEYS = [
   'nucleo_deficit_v1',
   'nucleo_challenge60_days_v1',
   'nucleo_theme_v2',
+  'nucleo_accent_v2',
   'nucleo_sound_style_v1',
   'nucleo_muted_v1',
   'nucleo_vibrate_v2'
 ];
 
 export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { theme, setTheme, muted, setMuted, soundStyle, setSoundStyle, vibrate, setVibrate, toast } = useStore();
+  const { theme, setTheme, accent, setAccent, muted, setMuted, soundStyle, setSoundStyle, vibrate, setVibrate, toast } = useStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
 
@@ -88,6 +90,31 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
           );
         })}
       </div>
+
+      <h3 className="font-semibold text-sm text-muted mt-6 mb-2 px-1">Color de acento</h3>
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Color de acento">
+        {ACCENT_PALETTES.map((p) => {
+          const on = accent === p.id;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setAccent(p.id)}
+              className={`h-20 rounded-2xl border-2 flex flex-col items-center justify-center gap-1.5 text-xs font-semibold ${
+                on ? 'border-accent bg-accent-soft text-acc' : 'border-transparent bg-surface-2'
+              }`}
+            >
+              <span className="w-8 h-8 rounded-full grid place-items-center shadow-sm" style={{ background: p.swatch, color: p.ink }}>
+                {on && <Check className="w-4 h-4" strokeWidth={3} />}
+              </span>
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted mt-2 px-1">Cambia botones, gráficos, siluetas y destacados. Funciona en tema claro y oscuro.</p>
 
       <h3 className="font-semibold text-sm text-muted mt-6 mb-2 px-1">Sonido y aviso de descanso</h3>
       <div className="bg-surface-2 rounded-[20px] divide-y divide-line">
