@@ -11,7 +11,7 @@ App de entrenamiento para perder grasa abdominal y ganar o mantener músculo. Fu
 - **Modo entrenamiento** con registro de series, última marca de cada ejercicio, 1RM estimado y calentamiento. Durante el entrenamiento se pueden cambiar, añadir, quitar y reordenar ejercicios, solo para ese día o también en el plan.
 - **Descanso automático** al marcar cada serie: cuenta con la hora real (no se atrasa con la pantalla bloqueada), avisa con sonido y vibración y mantiene la pantalla encendida.
 - **Temporizador HIIT** (intervalos, EMOM y cronómetro) con bloques sugeridos.
-- **Biblioteca de 137 ejercicios** con técnica, respiración y error común, y fotos de posición inicial y final que se alternan para mostrar el movimiento.
+- **Biblioteca de 139 ejercicios** con técnica, respiración y error común, y fotos de posición inicial y final que se alternan para mostrar el movimiento.
 - **Buscador al cambiar o añadir ejercicios**, por nombre, zona y equipo, con alternativas recomendadas.
 - **Cuerpo**: peso, cintura, pasos, relación cintura/altura y calculadora de calorías y proteína.
 - **Progreso**: índice de fuerza, semana actual y racha, volumen semanal, mejores marcas, series por grupo y reto de 60 días.

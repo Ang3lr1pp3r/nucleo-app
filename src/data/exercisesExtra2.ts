@@ -573,6 +573,54 @@ export const EXTRA_EXERCISES_2: Extra[] = [
     avoid: []
   },
   {
+    id: 'maq-triceps-extension',
+    name: 'Extensión de Tríceps en Máquina',
+    equipment: 'maquinas',
+    focus: 'Hipertrofia',
+    muscles: 'Tríceps (las tres cabezas)',
+    calorieIntensity: 'Media',
+    defaultSets: 3,
+    defaultReps: '12',
+    defaultRestSec: 60,
+    defaultWeightKg: 25,
+    cues: [
+      'Ajusta el asiento para que los codos queden alineados con el eje de giro de la máquina.',
+      'Apoya la parte de atrás de los brazos en el cojín y agarra las asas con los codos doblados.',
+      'Extiende los codos hasta casi bloquear y vuelve despacio sin despegar los brazos del cojín.'
+    ],
+    breathingTip: 'Exhala al extender, inhala al volver.',
+    commonMistake: 'Levantar los hombros o despegar los codos del cojín para mover más peso.',
+    alternativeId: 'maq-triceps-pushdown',
+    group: 'brazos',
+    sub: 'triceps',
+    compound: false,
+    avoid: []
+  },
+  {
+    id: 'maq-dip-machine',
+    name: 'Fondos en Máquina (Tríceps)',
+    equipment: 'maquinas',
+    focus: 'Fuerza Compuesta',
+    muscles: 'Tríceps, pectoral inferior, deltoides anterior',
+    calorieIntensity: 'Media',
+    defaultSets: 3,
+    defaultReps: '12',
+    defaultRestSec: 75,
+    defaultWeightKg: 40,
+    cues: [
+      'Sentado con la espalda apoyada y las asas a los lados del cuerpo.',
+      'Empuja hacia abajo hasta extender los codos, con los hombros bajos.',
+      'Sube controlando hasta que los codos queden a unos 90°.'
+    ],
+    breathingTip: 'Exhala al empujar, inhala al subir.',
+    commonMistake: 'Encoger los hombros o inclinarse hacia delante.',
+    alternativeId: 'bw-dips',
+    group: 'brazos',
+    sub: 'triceps',
+    compound: true,
+    avoid: ['hombro']
+  },
+  {
     id: 'bw-bench-dips',
     name: 'Fondos en Banco',
     equipment: 'corporal',
@@ -1000,6 +1048,8 @@ export const EXTRA_2_PHOTOS: Record<string, string> = {
   'maq-rope-hammer-curl': 'Cable_Hammer_Curls_-_Rope_Attachment',
   'maq-overhead-rope-triceps': 'Cable_Rope_Overhead_Triceps_Extension',
   'db-triceps-kickback': 'Tricep_Dumbbell_Kickback',
+  'maq-triceps-extension': 'Machine_Triceps_Extension',
+  'maq-dip-machine': 'Dip_Machine',
   'bw-bench-dips': 'Bench_Dips',
   'maq-seated-leg-curl': 'Seated_Leg_Curl',
   'maq-smith-squat': 'Smith_Machine_Squat',

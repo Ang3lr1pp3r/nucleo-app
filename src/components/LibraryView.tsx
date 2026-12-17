@@ -7,6 +7,11 @@ import { ExerciseDetailSheet } from './ExerciseSheets';
 import { ExerciseThumb } from './MuscleFigure';
 import { PageTitle } from './ui';
 
+/** Minúsculas y sin tildes, para que "triceps" encuentre "Tríceps". */
+function normalize(t: string) {
+  return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 const GROUPS: (MuscleGroup | 'todos')[] = ['todos', 'pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
 
 export function LibraryView() {
@@ -17,12 +22,12 @@ export function LibraryView() {
   const [detail, setDetail] = useState<string | null>(null);
 
   const list = useMemo(() => {
-    const needle = q.trim().toLowerCase();
+    const needle = normalize(q.trim());
     return EXERCISES.filter(
       (e) =>
         (group === 'todos' || e.group === group) &&
         (equip === 'todos' || e.equipment === equip) &&
-        (!needle || e.name.toLowerCase().includes(needle) || e.muscles.toLowerCase().includes(needle))
+        (!needle || normalize(`${e.name} ${e.muscles}`).includes(needle))
     ).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   }, [q, group, equip]);
 
