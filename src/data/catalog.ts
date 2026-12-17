@@ -1,6 +1,7 @@
 import type { EquipmentType, Exercise, Goal, MuscleGroup, Restriction, SplitType, Experience } from '../types.js';
 import { BASE_EXERCISES } from './exercises.js';
 import { BASE_META, EXTRA_EXERCISES } from './exercisesExtra.js';
+import { EXTRA_EXERCISES_2 } from './exercisesExtra2.js';
 
 export const EXERCISES: Exercise[] = [
   ...BASE_EXERCISES.map((e) => {
@@ -14,7 +15,7 @@ export const EXERCISES: Exercise[] = [
       avoid: meta.avoid ?? []
     };
   }),
-  ...EXTRA_EXERCISES.map((e) => ({
+  ...[...EXTRA_EXERCISES, ...EXTRA_EXERCISES_2].map((e) => ({
     ...e,
     compound: Boolean(e.compound),
     avoid: e.avoid ?? []

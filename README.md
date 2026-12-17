@@ -11,7 +11,7 @@ App de entrenamiento para perder grasa abdominal y ganar o mantener músculo. Fu
 - **Modo entrenamiento** con registro de series, última marca de cada ejercicio, 1RM estimado y calentamiento. Durante el entrenamiento se pueden cambiar, añadir, quitar y reordenar ejercicios, solo para ese día o también en el plan.
 - **Descanso automático** al marcar cada serie: cuenta con la hora real (no se atrasa con la pantalla bloqueada), avisa con sonido y vibración y mantiene la pantalla encendida.
 - **Temporizador HIIT** (intervalos, EMOM y cronómetro) con bloques sugeridos.
-- **Biblioteca de 96 ejercicios** con técnica, respiración y error común, y fotos de posición inicial y final que se alternan para mostrar el movimiento.
+- **Biblioteca de 137 ejercicios** con técnica, respiración y error común, y fotos de posición inicial y final que se alternan para mostrar el movimiento.
 - **Buscador al cambiar o añadir ejercicios**, por nombre, zona y equipo, con alternativas recomendadas.
 - **Cuerpo**: peso, cintura, pasos, relación cintura/altura y calculadora de calorías y proteína.
 - **Progreso**: índice de fuerza, semana actual y racha, volumen semanal, mejores marcas, series por grupo y reto de 60 días.
@@ -49,4 +49,4 @@ src/components/         Pantallas y componentes
 
 ## Créditos
 
-Las fotos de los ejercicios vienen de [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), de dominio público (Unlicense). Están en `public/exercises/` convertidas a WebP, y la correspondencia con cada ejercicio está en `src/data/photos.ts`. Halo con kettlebell, burpees y hollow hold no tienen foto en esa base y usan la silueta muscular.
+Las fotos de los ejercicios vienen de [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), de dominio público (Unlicense). Están en `public/exercises/` convertidas a WebP, y la correspondencia con cada ejercicio está en `src/data/photos.ts`. Halo con kettlebell, burpees y hollow hold no tienen foto en esa base y usan la silueta muscular. Los ejercicios del tercer lote (`src/data/exercisesExtra2.ts`) traen su propia correspondencia de fotos en el mismo archivo.

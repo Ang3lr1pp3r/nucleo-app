@@ -1,10 +1,12 @@
+import { EXTRA_2_PHOTOS } from './exercisesExtra2.js';
+
 /**
  * Fotos de los ejercicios (posición inicial y final).
  * Origen: Free Exercise DB (https://github.com/yuhonas/free-exercise-db),
  * de dominio público (Unlicense). Guardadas en public/exercises/<carpeta>/0.webp y 1.webp.
  * Los ejercicios que no aparecen aquí usan la silueta muscular.
  */
-export const EXERCISE_PHOTOS: Record<string, string> = {
+const BASE_PHOTOS: Record<string, string> = {
   'bar-back-squat': 'Barbell_Full_Squat',
   'bar-bench-press': 'Barbell_Bench_Press_-_Medium_Grip',
   'bar-bent-row': 'Bent_Over_Barbell_Row',
@@ -99,6 +101,8 @@ export const EXERCISE_PHOTOS: Record<string, string> = {
   'maq-triceps-pushdown': 'Triceps_Pushdown_-_Rope_Attachment',
   'maq-woodchopper': 'Standing_Cable_Wood_Chop'
 };
+
+export const EXERCISE_PHOTOS: Record<string, string> = { ...BASE_PHOTOS, ...EXTRA_2_PHOTOS };
 
 export function exercisePhotos(exerciseId: string): [string, string] | null {
   const folder = EXERCISE_PHOTOS[exerciseId];
