@@ -2,6 +2,7 @@ import type { EquipmentType, Exercise, Goal, MuscleGroup, Restriction, SplitType
 import { BASE_EXERCISES } from './exercises.js';
 import { BASE_META, EXTRA_EXERCISES } from './exercisesExtra.js';
 import { EXTRA_EXERCISES_2 } from './exercisesExtra2.js';
+import { EXTRA_EXERCISES_3 } from './exercisesExtra3.js';
 
 export const EXERCISES: Exercise[] = [
   ...BASE_EXERCISES.map((e) => {
@@ -15,7 +16,7 @@ export const EXERCISES: Exercise[] = [
       avoid: meta.avoid ?? []
     };
   }),
-  ...[...EXTRA_EXERCISES, ...EXTRA_EXERCISES_2].map((e) => ({
+  ...[...EXTRA_EXERCISES, ...EXTRA_EXERCISES_2, ...EXTRA_EXERCISES_3].map((e) => ({
     ...e,
     compound: Boolean(e.compound),
     avoid: e.avoid ?? []
@@ -35,6 +36,7 @@ export const GROUP_LABELS: Record<MuscleGroup, string> = {
   espalda: 'Espalda',
   hombros: 'Hombros',
   brazos: 'Brazos',
+  antebrazo: 'Antebrazos',
   piernas: 'Piernas',
   gluteos: 'Glúteos',
   abdomen: 'Abdomen',

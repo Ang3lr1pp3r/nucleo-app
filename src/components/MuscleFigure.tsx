@@ -7,7 +7,7 @@ import { EquipmentType, MuscleGroup } from '../types';
 export function MuscleFigure({ groups, className = '' }: { groups: MuscleGroup | MuscleGroup[] | 'todo'; className?: string }) {
   const set = new Set<string>(groups === 'todo' ? ['todo'] : Array.isArray(groups) ? groups : [groups]);
   const all = set.has('todo') || set.has('cuerpo');
-  const on = (k: MuscleGroup) => (all || set.has(k) ? 'r on' : 'r');
+  const on = (...keys: MuscleGroup[]) => (all || keys.some((k) => set.has(k)) ? 'r on' : 'r');
   return (
     <svg className={`fig ${className}`} viewBox="0 0 100 134" aria-hidden="true">
       <circle className="base" cx="50" cy="13" r="9" />
@@ -29,8 +29,8 @@ export function MuscleFigure({ groups, className = '' }: { groups: MuscleGroup |
       <rect className={on('abdomen')} x="42.5" y="50" width="15" height="25" rx="4" />
       <ellipse className={on('brazos')} cx="23" cy="48" rx="4" ry="10" transform="rotate(12 23 48)" />
       <ellipse className={on('brazos')} cx="77" cy="48" rx="4" ry="10" transform="rotate(-12 77 48)" />
-      <ellipse className={on('brazos')} cx="17" cy="72" rx="3" ry="8" transform="rotate(8 17 72)" />
-      <ellipse className={on('brazos')} cx="83" cy="72" rx="3" ry="8" transform="rotate(-8 83 72)" />
+      <ellipse className={on('brazos', 'antebrazo')} cx="17" cy="72" rx="3" ry="8" transform="rotate(8 17 72)" />
+      <ellipse className={on('brazos', 'antebrazo')} cx="83" cy="72" rx="3" ry="8" transform="rotate(-8 83 72)" />
       <ellipse className={on('gluteos')} cx="44" cy="81" rx="6.5" ry="4.5" />
       <ellipse className={on('gluteos')} cx="56" cy="81" rx="6.5" ry="4.5" />
       <ellipse className={on('piernas')} cx="43" cy="101" rx="5.5" ry="14" />

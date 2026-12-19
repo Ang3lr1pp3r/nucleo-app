@@ -12,7 +12,7 @@ function normalize(t: string) {
   return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-const GROUPS: (MuscleGroup | 'todos')[] = ['todos', 'pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
+const GROUPS: (MuscleGroup | 'todos')[] = ['todos', 'pecho', 'espalda', 'hombros', 'brazos', 'antebrazo', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
 
 export function LibraryView() {
   const { selectedDay, addItem, toast } = useStore();

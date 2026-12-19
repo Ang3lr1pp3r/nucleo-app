@@ -204,7 +204,7 @@ export function ItemEditorSheet({
 /* Buscador de ejercicios por zona y equipo                                  */
 /* ----------------------------------------------------------------------- */
 
-const ZONES: (MuscleGroup | 'todas')[] = ['todas', 'pecho', 'espalda', 'hombros', 'brazos', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
+const ZONES: (MuscleGroup | 'todas')[] = ['todas', 'pecho', 'espalda', 'hombros', 'brazos', 'antebrazo', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
 type EquipFilter = 'mi-equipo' | 'todo' | EquipmentType;
 
 function normalize(t: string) {

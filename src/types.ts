@@ -10,6 +10,7 @@ export type MuscleGroup =
   | 'espalda'
   | 'hombros'
   | 'brazos'
+  | 'antebrazo'
   | 'piernas'
   | 'gluteos'
   | 'abdomen'

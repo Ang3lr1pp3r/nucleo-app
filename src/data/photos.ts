@@ -1,4 +1,5 @@
 import { EXTRA_2_PHOTOS } from './exercisesExtra2.js';
+import { EXTRA_3_PHOTOS } from './exercisesExtra3.js';
 
 /**
  * Fotos de los ejercicios (posición inicial y final).
@@ -102,7 +103,7 @@ const BASE_PHOTOS: Record<string, string> = {
   'maq-woodchopper': 'Standing_Cable_Wood_Chop'
 };
 
-export const EXERCISE_PHOTOS: Record<string, string> = { ...BASE_PHOTOS, ...EXTRA_2_PHOTOS };
+export const EXERCISE_PHOTOS: Record<string, string> = { ...BASE_PHOTOS, ...EXTRA_2_PHOTOS, ...EXTRA_3_PHOTOS };
 
 export function exercisePhotos(exerciseId: string): [string, string] | null {
   const folder = EXERCISE_PHOTOS[exerciseId];
