@@ -115,6 +115,10 @@ export interface PlanItem {
 
 export interface PlanDay {
   id: string;
+  /** Tipo de día (torso, pierna, brazos…). Los planes predefinidos no lo traen. */
+  type?: string;
+  /** Cómo era el día antes de cambiarle el tipo, para poder restaurarlo. */
+  previous?: Omit<PlanDay, 'previous'>;
   title: string;
   subtitle?: string;
   items: PlanItem[];

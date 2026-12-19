@@ -8,10 +8,11 @@ import {
   CompletedWorkout,
   DeficitProfile,
   Plan,
+  PlanDay,
   PlanItem,
   PlanSettings
 } from '../types';
-import { generatePlan, makeItem, newUid, planFromTemplate } from '../lib/generator';
+import { buildDayOfType, DayTypeId, generatePlan, makeItem, newUid, planFromTemplate } from '../lib/generator';
 import { initialPlan, initialSettings } from '../lib/migrate';
 import { setsForWeek, weightForWeek } from '../lib/progression';
 import { repsForVolume } from '../lib/reps';
@@ -145,6 +146,65 @@ function useStoreValue() {
     },
     [mutateDay, settings]
   );
+
+  /* -------------------------- tipo de cada día -------------------------- */
+
+  /** Quita el historial de un día para guardarlo como "previous" sin anidar. */
+  const snapshot = (d: PlanDay): Omit<PlanDay, 'previous'> => {
+    const { previous: _drop, ...rest } = d;
+    return rest;
+  };
+
+  /** Rehace un día con otro tipo (brazos, pierna…). Guarda cómo era para poder restaurarlo. */
+  const changeDayType = useCallback(
+    (dayId: string, type: DayTypeId, seed?: number) => {
+      setPlan((prev) => ({
+        ...prev,
+        days: prev.days.map((d, i) => {
+          if (d.id !== dayId) return d;
+          const fresh = buildDayOfType(type, settings, i, seed ?? i + Math.floor(Math.random() * 7));
+          return { ...fresh, id: d.id, previous: d.previous ?? snapshot(d) };
+        })
+      }));
+    },
+    [setPlan, settings]
+  );
+
+  const restoreDay = useCallback(
+    (dayId: string) => {
+      setPlan((prev) => ({
+        ...prev,
+        days: prev.days.map((d) => (d.id === dayId && d.previous ? { ...d.previous, id: d.id } : d))
+      }));
+    },
+    [setPlan]
+  );
+
+  /**
+   * Reorganiza la semana de una vez. Cada fila es un día existente (con "keep"
+   * o un tipo nuevo) o un día nuevo; los días que no aparecen se quitan.
+   */
+  const applyWeekLayout = useCallback(
+    (rows: { dayId?: string; type: DayTypeId | 'keep' }[]) => {
+      setPlan((prev) => {
+        const days: PlanDay[] = [];
+        rows.forEach((r, i) => {
+          const existing = r.dayId ? prev.days.find((d) => d.id === r.dayId) : undefined;
+          if (existing && r.type === 'keep') days.push(existing);
+          else if (r.type !== 'keep') {
+            const fresh = buildDayOfType(r.type, settings, i, i + Math.floor(Math.random() * 7));
+            days.push(existing ? { ...fresh, id: existing.id, previous: existing.previous ?? snapshot(existing) } : fresh);
+          }
+        });
+        return { ...prev, days };
+      });
+    },
+    [setPlan, settings]
+  );
+
+  const restoreWeek = useCallback(() => {
+    setPlan((prev) => ({ ...prev, days: prev.days.map((d) => (d.previous ? { ...d.previous, id: d.id } : d)) }));
+  }, [setPlan]);
 
   /* ------------------------------- historial ------------------------------ */
 
@@ -288,6 +348,10 @@ function useStoreValue() {
     moveItem,
     addItem,
     swapItem,
+    changeDayType,
+    restoreDay,
+    applyWeekLayout,
+    restoreWeek,
     session,
     patchSession,
     startSession,

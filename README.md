@@ -7,6 +7,7 @@ App de entrenamiento para perder grasa abdominal y ganar o mantener músculo. Fu
 - **Generador de planes** según objetivo, experiencia, días por semana, duración, equipo, zonas de enfoque y molestias (rodilla, zona lumbar, hombro).
 - **Planes predefinidos**: Reto 60 días (fases 1 y 2) y plan avanzado de 6 días.
 - **Editor del plan**: series, repeticiones, peso y descanso por ejercicio; cambiar, añadir, quitar y reordenar.
+- **Tipo de cada día y organizador de la semana**: convierte un día en brazos, pierna, empuje, espalda y bíceps, etc. (12 tipos), o reorganiza toda la semana con atajos como «Más tren superior». Los días cambiados se pueden restaurar.
 - **Progresión semanal**: +2,5 % de carga por semana y semana 4 de descarga.
 - **Modo entrenamiento** con registro de series, última marca de cada ejercicio, 1RM estimado y calentamiento. Durante el entrenamiento se pueden cambiar, añadir, quitar y reordenar ejercicios, solo para ese día o también en el plan.
 - **Descanso automático** al marcar cada serie: cuenta con la hora real (no se atrasa con la pantalla bloqueada), avisa con sonido y vibración y mantiene la pantalla encendida.

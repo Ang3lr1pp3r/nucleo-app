@@ -43,29 +43,108 @@ export function resolveSplit(s: PlanSettings): Exclude<SplitType, 'auto'> {
   return 'empuje-tiron-pierna';
 }
 
+type Sub = 'biceps' | 'triceps';
+interface Slot {
+  g: MuscleGroup;
+  sub?: Sub;
+}
+type DayKind = 'inferior' | 'torso' | 'full';
+
+const slot = (g: MuscleGroup, sub?: Sub): Slot => ({ g, sub });
+
+export type DayTypeId =
+  | 'torso'
+  | 'pierna'
+  | 'full'
+  | 'empuje'
+  | 'tiron'
+  | 'brazos'
+  | 'pecho-triceps'
+  | 'espalda-biceps'
+  | 'hombros-brazos'
+  | 'gluteos'
+  | 'core'
+  | 'cardio';
+
+export interface DayTypeDef {
+  label: string;
+  hint: string;
+  slots: Slot[];
+  kind: DayKind;
+  /** Con objetivos de grasa o condición física se añade un ejercicio metabólico. */
+  metabolic?: boolean;
+}
+
+/** Tipos de día que se pueden elegir para un día concreto del plan. */
+export const DAY_TYPES: Record<DayTypeId, DayTypeDef> = {
+  torso: { label: 'Torso', hint: 'Pecho, espalda, hombros y brazos', slots: [slot('pecho'), slot('espalda'), slot('hombros'), slot('brazos')], kind: 'torso' },
+  pierna: { label: 'Pierna y core', hint: 'Piernas, glúteos y abdomen', slots: [slot('piernas'), slot('gluteos'), slot('abdomen')], kind: 'inferior', metabolic: true },
+  full: {
+    label: 'Cuerpo completo',
+    hint: 'Una zona principal tras otra',
+    slots: [slot('piernas'), slot('pecho'), slot('espalda'), slot('hombros'), slot('abdomen')],
+    kind: 'full',
+    metabolic: true
+  },
+  empuje: { label: 'Empuje', hint: 'Pecho, hombros y tríceps', slots: [slot('pecho'), slot('hombros'), slot('brazos', 'triceps')], kind: 'torso' },
+  tiron: { label: 'Tirón', hint: 'Espalda, bíceps y abdomen', slots: [slot('espalda'), slot('brazos', 'biceps'), slot('abdomen')], kind: 'torso' },
+  brazos: { label: 'Brazos', hint: 'Bíceps, tríceps y antebrazos', slots: [slot('brazos', 'biceps'), slot('brazos', 'triceps'), slot('antebrazo')], kind: 'torso' },
+  'pecho-triceps': { label: 'Pecho y tríceps', hint: 'Dos de pecho por cada uno de tríceps', slots: [slot('pecho'), slot('brazos', 'triceps'), slot('pecho')], kind: 'torso' },
+  'espalda-biceps': { label: 'Espalda y bíceps', hint: 'Dos de espalda por cada uno de bíceps', slots: [slot('espalda'), slot('brazos', 'biceps'), slot('espalda')], kind: 'torso' },
+  'hombros-brazos': {
+    label: 'Hombros y brazos',
+    hint: 'Hombros, bíceps y tríceps',
+    slots: [slot('hombros'), slot('brazos', 'biceps'), slot('brazos', 'triceps'), slot('hombros')],
+    kind: 'torso'
+  },
+  gluteos: { label: 'Glúteos y femoral', hint: 'Glúteos, cadena posterior y abdomen', slots: [slot('gluteos'), slot('piernas'), slot('gluteos'), slot('abdomen')], kind: 'inferior', metabolic: true },
+  core: { label: 'Abdomen y core', hint: 'Abdomen con un bloque metabólico', slots: [slot('abdomen'), slot('cuerpo'), slot('abdomen')], kind: 'full' },
+  cardio: { label: 'Cardio metabólico', hint: 'Intervalos y circuitos, con algo de abdomen', slots: [slot('cuerpo'), slot('cuerpo'), slot('abdomen')], kind: 'full' }
+};
+
+export const DAY_TYPE_ORDER: DayTypeId[] = [
+  'torso',
+  'pierna',
+  'full',
+  'empuje',
+  'tiron',
+  'brazos',
+  'pecho-triceps',
+  'espalda-biceps',
+  'hombros-brazos',
+  'gluteos',
+  'core',
+  'cardio'
+];
+
 interface DayTemplate {
   title: string;
-  groups: MuscleGroup[];
-  sub?: 'biceps' | 'triceps';
-  kind: 'inferior' | 'torso' | 'full';
+  type: DayTypeId;
+  slots: Slot[];
 }
+
+const fromType = (type: DayTypeId, title: string, groups?: MuscleGroup[]): DayTemplate => ({
+  title,
+  type,
+  slots: groups ? groups.map((g) => slot(g)) : DAY_TYPES[type].slots
+});
 
 const TEMPLATES: Record<Exclude<SplitType, 'auto'>, DayTemplate[]> = {
   full: [
-    { title: 'Cuerpo completo A', groups: ['piernas', 'pecho', 'espalda', 'hombros', 'abdomen'], kind: 'full' },
-    { title: 'Cuerpo completo B', groups: ['gluteos', 'espalda', 'pecho', 'brazos', 'abdomen'], kind: 'full' },
-    { title: 'Cuerpo completo C', groups: ['piernas', 'hombros', 'espalda', 'brazos', 'abdomen'], kind: 'full' }
+    fromType('full', 'Cuerpo completo A', ['piernas', 'pecho', 'espalda', 'hombros', 'abdomen']),
+    fromType('full', 'Cuerpo completo B', ['gluteos', 'espalda', 'pecho', 'brazos', 'abdomen']),
+    fromType('full', 'Cuerpo completo C', ['piernas', 'hombros', 'espalda', 'brazos', 'abdomen'])
   ],
   'torso-pierna': [
-    { title: 'Torso A', groups: ['pecho', 'espalda', 'hombros', 'brazos'], kind: 'torso' },
-    { title: 'Pierna y core A', groups: ['piernas', 'gluteos', 'abdomen'], kind: 'inferior' },
-    { title: 'Torso B', groups: ['espalda', 'pecho', 'hombros', 'brazos'], kind: 'torso' },
-    { title: 'Pierna y core B', groups: ['gluteos', 'piernas', 'abdomen'], kind: 'inferior' }
+    fromType('torso', 'Torso A', ['pecho', 'espalda', 'hombros', 'brazos']),
+    fromType('pierna', 'Pierna y core A', ['piernas', 'gluteos', 'abdomen']),
+    fromType('torso', 'Torso B', ['espalda', 'pecho', 'hombros', 'brazos']),
+    fromType('pierna', 'Pierna y core B', ['gluteos', 'piernas', 'abdomen'])
   ],
   'empuje-tiron-pierna': [
-    { title: 'Empuje', groups: ['pecho', 'hombros', 'brazos'], sub: 'triceps', kind: 'torso' },
-    { title: 'Tirón y core', groups: ['espalda', 'brazos', 'abdomen'], sub: 'biceps', kind: 'torso' },
-    { title: 'Pierna y glúteo', groups: ['piernas', 'gluteos', 'abdomen'], kind: 'inferior' }
+    fromType('empuje', 'Empuje'),
+    { title: 'Tirón y core', type: 'tiron', slots: DAY_TYPES.tiron.slots },
+    fromType('pierna', 'Pierna y glúteo', ['piernas', 'gluteos', 'abdomen'])
   ]
 };
 
@@ -74,7 +153,7 @@ export function isAvailable(e: Exercise, s: PlanSettings): boolean {
   return !e.avoid.some((r) => s.restrictions.includes(r));
 }
 
-export function availableFor(group: MuscleGroup, s: PlanSettings, sub?: 'biceps' | 'triceps'): Exercise[] {
+export function availableFor(group: MuscleGroup, s: PlanSettings, sub?: Sub): Exercise[] {
   return EXERCISES.filter(
     (e) => e.group === group && isAvailable(e, s) && (group !== 'brazos' || !sub || e.sub === sub)
   );
@@ -132,64 +211,92 @@ function pickFinisher(s: PlanSettings, dayIdx: number): string | undefined {
   return list[dayIdx % list.length]?.id;
 }
 
-function warmupFor(kind: DayTemplate['kind'], items: PlanItem[]): WarmupKey {
+function warmupFor(kind: DayKind, items: PlanItem[]): WarmupKey {
   if (kind === 'torso') return 'torso';
   if (kind === 'full') return 'metabolico';
   const usesBar = items.some((i) => EXERCISE_BY_ID[i.exerciseId]?.equipment === 'barra');
   return usesBar ? 'inferior-barra' : 'inferior-kb';
 }
 
+/**
+ * Elige los ejercicios de un día. Cada "slot" es una zona (y para brazos,
+ * bíceps o tríceps); las zonas de enfoque se repiten para recibir más
+ * ejercicios. `seed` rota las opciones para que días parecidos no sean iguales.
+ */
+function pickForDay(slots: Slot[], kind: DayKind, metabolic: boolean, s: PlanSettings, seed: number): { items: PlanItem[]; emph: MuscleGroup[] } {
+  const n = EXERCISES_PER_DURATION[s.durationMin] ?? 6;
+  const metabolicGoal = (s.goal === 'grasa' || s.goal === 'condicion') && metabolic && !slots.some((x) => x.g === 'cuerpo');
+  const all = metabolicGoal ? [slot('cuerpo'), ...slots] : slots;
+  const key = (x: Slot) => `${x.g}:${x.sub ?? ''}`;
+  const emph = all.filter((x) => s.focusZones.includes(x.g));
+  const queue = [...emph, ...all.filter((x) => !emph.includes(x)), ...emph];
+
+  const pools = new Map<string, Exercise[]>();
+  all.forEach((x) => {
+    if (pools.has(key(x))) return;
+    // En abdomen van primero los ejercicios específicos (crunch, pallof, dead bug)
+    // y después los acarreos o la levantada turca.
+    const list = availableFor(x.g, s, x.sub).sort((a, b) =>
+      x.g === 'abdomen' ? Number(a.compound) - Number(b.compound) : Number(b.compound) - Number(a.compound)
+    );
+    const k = list.length ? seed % list.length : 0;
+    const compounds = list.filter((e) => e.compound);
+    const iso = list.filter((e) => !e.compound);
+    const rot = <X,>(a: X[], by: number) => (a.length ? [...a.slice(by % a.length), ...a.slice(0, by % a.length)] : a);
+    pools.set(key(x), x.g === 'abdomen' ? [...rot(iso, k), ...rot(compounds, k)] : [...rot(compounds, k), ...rot(iso, k)]);
+  });
+
+  const picked: Exercise[] = [];
+  let guard = 0;
+  while (picked.length < n && guard < 80) {
+    const x = queue[guard % queue.length];
+    guard += 1;
+    const e = pools.get(key(x))?.find((ex) => !picked.includes(ex));
+    if (e) picked.push(e);
+  }
+  const order = (e: Exercise) => (e.group === 'abdomen' ? 3 : e.group === 'cuerpo' ? (kind === 'full' && slots.every((x) => x.g === 'cuerpo' || x.g === 'abdomen') ? 0 : 2) : e.compound ? 0 : 1);
+  picked.sort((a, b) => order(a) - order(b));
+  return { items: picked.map((e) => makeItem(e, s)), emph: emph.map((x) => x.g) };
+}
+
+function subtitleFor(emph: MuscleGroup[]): string | undefined {
+  const names = [...new Set(emph.filter((g) => g !== 'cuerpo'))].map((g) => GROUP_LABELS[g].toLowerCase());
+  return names.length ? `Énfasis en ${names.join(', ')}` : undefined;
+}
+
+/** Arma un día nuevo de un tipo concreto con los ajustes actuales. */
+export function buildDayOfType(type: DayTypeId, s: PlanSettings, dayIndex: number, seed = dayIndex): PlanDay {
+  const def = DAY_TYPES[type];
+  const { items, emph } = pickForDay(def.slots, def.kind, Boolean(def.metabolic), s, seed);
+  return {
+    id: newUid('day'),
+    type,
+    title: def.label,
+    subtitle: subtitleFor(emph),
+    items,
+    finisherPresetId: pickFinisher(s, dayIndex),
+    warmupKey: warmupFor(def.kind, items)
+  };
+}
+
 /** Genera un plan semanal a partir de los ajustes. */
 export function generatePlan(s: PlanSettings): Plan {
   const split = resolveSplit(s);
   const T = TEMPLATES[split];
-  const n = EXERCISES_PER_DURATION[s.durationMin] ?? 6;
-  const metabolicGoal = s.goal === 'grasa' || s.goal === 'condicion';
 
   const days: PlanDay[] = Array.from({ length: s.daysPerWeek }, (_, di) => {
     const t = T[di % T.length];
     const variant = Math.floor(di / T.length);
-    const groups = metabolicGoal && t.kind !== 'torso' ? (['cuerpo', ...t.groups] as MuscleGroup[]) : t.groups;
-    const emph = groups.filter((g) => s.focusZones.includes(g));
-    const queue = [...emph, ...groups.filter((g) => !emph.includes(g)), ...emph];
-
-    const pools = new Map<MuscleGroup, Exercise[]>();
-    groups.forEach((g) => {
-      // En abdomen van primero los ejercicios específicos (crunch, pallof, dead bug)
-      // y después los acarreos o la levantada turca.
-      const list = availableFor(g, s, t.sub).sort((a, b) =>
-        g === 'abdomen' ? Number(a.compound) - Number(b.compound) : Number(b.compound) - Number(a.compound)
-      );
-      const k = list.length ? (variant + di) % list.length : 0;
-      // Rota dentro de cada pool para que días repetidos (A/B) no sean idénticos,
-      // pero conserva primero los multiarticulares.
-      const compounds = list.filter((e) => e.compound);
-      const iso = list.filter((e) => !e.compound);
-      const rot = <X,>(a: X[], by: number) => (a.length ? [...a.slice(by % a.length), ...a.slice(0, by % a.length)] : a);
-      pools.set(g, g === 'abdomen' ? [...rot(iso, k), ...rot(compounds, k)] : [...rot(compounds, k), ...rot(iso, k)]);
-    });
-
-    const picked: Exercise[] = [];
-    let guard = 0;
-    while (picked.length < n && guard < 80) {
-      const g = queue[guard % queue.length];
-      guard += 1;
-      const e = pools.get(g)?.find((x) => !picked.includes(x));
-      if (e) picked.push(e);
-    }
-
-    const order = (e: Exercise) => (e.group === 'abdomen' ? 3 : e.group === 'cuerpo' ? 2 : e.compound ? 0 : 1);
-    picked.sort((a, b) => order(a) - order(b));
-
-    const items = picked.map((e) => makeItem(e, s));
-    const focusNames = emph.filter((g) => g !== 'cuerpo').map((g) => GROUP_LABELS[g].toLowerCase());
+    const def = DAY_TYPES[t.type];
+    const { items, emph } = pickForDay(t.slots, def.kind, Boolean(def.metabolic), s, variant + di);
     return {
       id: newUid('day'),
+      type: t.type,
       title: variant > 0 && split !== 'full' ? `${t.title} · ${variant + 1}` : t.title,
-      subtitle: focusNames.length ? `Énfasis en ${focusNames.join(', ')}` : undefined,
+      subtitle: subtitleFor(emph),
       items,
       finisherPresetId: pickFinisher(s, di),
-      warmupKey: warmupFor(t.kind, items)
+      warmupKey: warmupFor(def.kind, items)
     };
   });
 

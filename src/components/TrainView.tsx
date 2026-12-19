@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Flame, FolderOpen, MoreHorizontal, Play, Plus, Settings2, SlidersHorizontal, Timer, TrendingUp } from 'lucide-react';
+import { CalendarRange, ChevronDown, ChevronUp, Flame, FolderOpen, MoreHorizontal, Play, Plus, RefreshCw, Settings2, SlidersHorizontal, Timer, TrendingUp } from 'lucide-react';
 import { EXERCISE_BY_ID, GROUP_LABELS } from '../data/catalog';
 import { HIIT_PRESETS } from '../data/programs';
 import { WARMUPS_BY_KEY } from '../data/warmups';
-import { estimateMinutes, groupsOfDay } from '../lib/generator';
+import { DAY_TYPES, estimateMinutes, groupsOfDay } from '../lib/generator';
 import { WEEK_INFO, setsForWeek, weekFactor, weightForWeek } from '../lib/progression';
 import { useStore } from '../state/store';
 import { AddExerciseSheet, ExerciseDetailSheet, ItemEditorSheet, SwapSheet } from './ExerciseSheets';
 import { ExerciseThumb, MuscleFigure } from './MuscleFigure';
 import { PlanSettingsSheet } from './PlanSettingsSheet';
+import { DayTypeSheet, WeekOrganizerSheet } from './WeekSheets';
 import { OptionRow, RoundButton, SectionTitle, Sheet, fmtNum } from './ui';
 
 export function TrainView({
@@ -29,6 +30,8 @@ export function TrainView({
   const [swapUid, setSwapUid] = useState<string | null>(null);
   const [techId, setTechId] = useState<string | null>(null);
   const [warmupOpen, setWarmupOpen] = useState(false);
+  const [dayTypeOpen, setDayTypeOpen] = useState(false);
+  const [organizerOpen, setOrganizerOpen] = useState(false);
 
   if (!day) {
     return (
@@ -119,6 +122,24 @@ export function TrainView({
         </div>
       </div>
       {day.subtitle && <p className="text-sm text-muted mt-2">{day.subtitle}</p>}
+      <div className="flex flex-wrap gap-2 mt-3">
+        <button
+          type="button"
+          onClick={() => setDayTypeOpen(true)}
+          className="h-9 px-3.5 rounded-full bg-surface-2 border border-line text-sm font-semibold inline-flex items-center gap-1.5"
+        >
+          <RefreshCw className="w-4 h-4 text-acc" />
+          {day.type && day.type in DAY_TYPES ? `${DAY_TYPES[day.type as keyof typeof DAY_TYPES].label} · cambiar` : 'Cambiar tipo de día'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOrganizerOpen(true)}
+          className="h-9 px-3.5 rounded-full bg-surface-2 border border-line text-sm font-semibold inline-flex items-center gap-1.5"
+        >
+          <CalendarRange className="w-4 h-4 text-acc" /> Organizar semana
+        </button>
+        {day.previous && <span className="h-9 px-3 rounded-full bg-accent-soft text-acc text-xs font-bold inline-flex items-center">Cambiado · antes {day.previous.title}</span>}
+      </div>
 
       {week > 1 && (
         <div className="mt-4 flex gap-3 items-start rounded-2xl bg-accent-soft px-4 py-3 text-sm">
@@ -311,7 +332,26 @@ export function TrainView({
         >
           Cambiar de plan o ajustarlo
         </button>
+        <button
+          type="button"
+          className="w-full mt-2 h-12 rounded-2xl bg-surface-2 font-semibold inline-flex items-center justify-center gap-2"
+          onClick={() => {
+            setWeekOpen(false);
+            setOrganizerOpen(true);
+          }}
+        >
+          <CalendarRange className="w-4 h-4" /> Organizar la semana
+        </button>
       </Sheet>
+      <DayTypeSheet
+        dayId={dayTypeOpen ? day.id : null}
+        onClose={() => setDayTypeOpen(false)}
+        onOrganizeWeek={() => {
+          setDayTypeOpen(false);
+          setOrganizerOpen(true);
+        }}
+      />
+      <WeekOrganizerSheet open={organizerOpen} onClose={() => setOrganizerOpen(false)} />
     </div>
   );
 }
