@@ -216,7 +216,7 @@ export function HiitTimer({ open, onClose, presetId }: { open: boolean; onClose:
 
       <h3 className="font-display text-xl font-bold mt-8 mb-2">Sonido</h3>
       <div className="flex gap-2">
-        {(['digital', 'campana', 'suave'] as SoundStyle[]).map((st) => (
+        {(['alarma', 'digital', 'campana', 'suave'] as SoundStyle[]).map((st) => (
           <button
             key={st}
             type="button"

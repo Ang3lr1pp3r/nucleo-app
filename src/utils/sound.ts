@@ -1,7 +1,43 @@
-export type SoundStyle = 'digital' | 'campana' | 'suave';
+export type SoundStyle = 'digital' | 'campana' | 'suave' | 'alarma';
+export type AlertVolume = 'normal' | 'alto' | 'maximo';
 export type ToneEvent = 'countdown' | 'start' | 'rest' | 'complete';
 
 let audioCtx: AudioContext | null = null;
+let output: AudioNode | null = null;
+let preGain: GainNode | null = null;
+let alertVolume: AlertVolume = 'alto';
+
+const VOLUME_GAIN: Record<AlertVolume, number> = { normal: 0.8, alto: 2.4, maximo: 5 };
+
+/** Cambia el volumen de todos los avisos. */
+export function setAlertVolume(v: AlertVolume) {
+  alertVolume = v;
+  if (preGain) preGain.gain.value = VOLUME_GAIN[v];
+}
+
+/**
+ * Salida común: amplificación según el volumen elegido y un compresor que
+ * evita que los tonos se distorsionen al subirlos.
+ */
+function getOutput(ctx: AudioContext): AudioNode {
+  if (output) return output;
+  preGain = ctx.createGain();
+  preGain.gain.value = VOLUME_GAIN[alertVolume];
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -8;
+  comp.knee.value = 2;
+  comp.ratio.value = 20;
+  comp.attack.value = 0.001;
+  comp.release.value = 0.1;
+  // Recupera el nivel que quita el compresor, dejando margen para no saturar.
+  const makeup = ctx.createGain();
+  makeup.gain.value = 1.25;
+  preGain.connect(comp);
+  comp.connect(makeup);
+  makeup.connect(ctx.destination);
+  output = preGain;
+  return output;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -55,7 +91,7 @@ function scheduleBeep(
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getOutput(ctx));
   osc.start(now);
   osc.stop(now + duration + 0.02);
 }
@@ -118,6 +154,21 @@ export function playTimerTone(
       return;
     }
 
+    if (style === 'alarma') {
+      // Onda cuadrada aguda (2,5–3,2 kHz): la zona que mejor se oye por encima de la música.
+      if (type === 'countdown') {
+        scheduleBeep(ctx, 0, 2500, 0.07, 'square', 0.22);
+      } else if (type === 'rest') {
+        scheduleBeep(ctx, 0, 2200, 0.1, 'square', 0.24);
+        scheduleBeep(ctx, 0.14, 1700, 0.14, 'square', 0.22);
+      } else if (type === 'start') {
+        [0, 0.12, 0.24].forEach((t) => scheduleBeep(ctx, t, 3150, 0.08, 'square', 0.26));
+      } else {
+        [0, 0.14, 0.28, 0.42].forEach((t, i) => scheduleBeep(ctx, t, i % 2 ? 2600 : 3150, 0.11, 'square', 0.26));
+      }
+      return;
+    }
+
     // Default: 'digital' (Pitido deportivo claro y audible en gimnasio)
     if (type === 'countdown') {
       scheduleBeep(ctx, 0, 987.77, 0.085, 'square', 0.14);
@@ -143,5 +194,17 @@ export function buzz(pattern: number | number[] = [220, 90, 220]) {
     if (typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(pattern);
   } catch {
     // Sin soporte de vibración
+  }
+}
+
+/**
+ * Aviso de fin de descanso: el tono de inicio repetido según el volumen
+ * (1 vez en normal, 2 en alto, 3 en máximo) para que no se pierda con música.
+ */
+export function playRestEndAlert(muted: boolean, style: SoundStyle = 'digital') {
+  if (muted) return;
+  const repeats = alertVolume === 'maximo' ? 3 : alertVolume === 'alto' ? 2 : 1;
+  for (let i = 0; i < repeats; i += 1) {
+    window.setTimeout(() => playTimerTone('start', false, style), i * 650);
   }
 }

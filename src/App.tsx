@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { setAlertVolume } from './utils/sound';
 import { Dumbbell, LineChart, PersonStanding, Play, Library, Trophy } from 'lucide-react';
 import { StoreProvider, useStore, WorkoutSummary } from './state/store';
 import { useApplyTheme } from './hooks/useTheme';
@@ -34,6 +35,7 @@ export default function App() {
 function Shell() {
   const store = useStore();
   useApplyTheme(store.theme, store.accent);
+  useEffect(() => setAlertVolume(store.alertVolume), [store.alertVolume]);
   const [tab, setTab] = useState<Tab>('entrenar');
   const [sessionMin, setSessionMin] = useState(false);
   const [hiit, setHiit] = useState<{ open: boolean; presetId?: string }>({ open: false });

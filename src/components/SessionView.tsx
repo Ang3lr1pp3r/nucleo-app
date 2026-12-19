@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Check, ChevronDown, Flame, Minus, MoreHorizontal, Plus, Timer, Trash2, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Check, ChevronDown, Flame, Maximize2, Minus, MoreHorizontal, Plus, Timer, Trash2, Trophy } from 'lucide-react';
 import { EXERCISE_BY_ID } from '../data/catalog';
 import { HIIT_PRESETS } from '../data/programs';
 import { WARMUPS_BY_KEY } from '../data/warmups';
@@ -10,7 +10,7 @@ import { useStore, WorkoutSummary } from '../state/store';
 import { ActiveSession, Exercise, SessionItem, SessionSet } from '../types';
 import { alternativesFor, makeItem } from '../lib/generator';
 import { setsForWeek, weightForWeek } from '../lib/progression';
-import { buzz, playTimerTone, unlockAudio } from '../utils/sound';
+import { buzz, playRestEndAlert, playTimerTone, unlockAudio } from '../utils/sound';
 import { ExerciseDetailSheet, ExercisePicker } from './ExerciseSheets';
 import { ExerciseThumb } from './MuscleFigure';
 import { GhostButton, PrimaryButton, Sheet, Toggle, fmtNum } from './ui';
@@ -517,11 +517,19 @@ function NumberField({ value, onCommit, label, done }: { value: number; onCommit
 /* ----------------------------------------------------------------------- */
 
 function RestTimer() {
-  const { session, adjustRest, skipRest, muted, soundStyle, vibrate } = useStore();
+  const { session, adjustRest, skipRest, muted, soundStyle, vibrate, alertVolume, restFullscreen } = useStore();
   const rest = session?.rest ?? null;
   const now = useNow(Boolean(rest), 200);
   const lastBeep = useRef<number>(-1);
   const alerted = useRef<number>(0);
+  const [compact, setCompact] = useState(!restFullscreen);
+  const active = Boolean(rest);
+  const [wasActive, setWasActive] = useState(active);
+  // Cada descanso nuevo empieza en pantalla completa (o compacto, según Ajustes).
+  if (active !== wasActive) {
+    setWasActive(active);
+    if (active) setCompact(!restFullscreen);
+  }
 
   const left = rest ? (rest.endsAt - now) / 1000 : 0;
   const over = Boolean(rest) && left <= 0;
@@ -537,11 +545,11 @@ function RestTimer() {
       alerted.current = rest.endsAt;
       // Si la app estuvo en segundo plano mucho tiempo no sonamos tarde.
       if (left > -30) {
-        playTimerTone('start', muted, soundStyle);
-        if (vibrate) buzz();
+        playRestEndAlert(muted, soundStyle);
+        if (vibrate) buzz(alertVolume === 'maximo' ? [400, 120, 400, 120, 400] : [250, 100, 250]);
       }
     }
-  }, [rest, left, muted, soundStyle, vibrate]);
+  }, [rest, left, muted, soundStyle, vibrate, alertVolume]);
 
   const endsAt = rest?.endsAt;
   useEffect(() => {
@@ -551,52 +559,126 @@ function RestTimer() {
   }, [over, endsAt, skipRest]);
 
   if (!rest) return null;
-  const C = 2 * Math.PI * 46;
   const frac = Math.max(0, Math.min(1, left / rest.total));
+  const time = over ? '¡Ya!' : formatSeconds(Math.ceil(left));
 
-  return (
-    <div className="fixed left-0 right-0 bottom-0 z-[45] pb-safe px-3 pointer-events-none">
+  if (!compact) {
+    const R = 88;
+    const C = 2 * Math.PI * R;
+    return (
       <div
-        className={`pointer-events-auto max-w-[540px] mx-auto rounded-[28px] border border-line bg-surface/95 backdrop-blur-xl shadow-2xl p-4 grid grid-cols-[104px_1fr] gap-4 items-center animate-sheet`}
-        role="timer"
+        className="fixed inset-0 z-[46] bg-bg flex flex-col pt-[env(safe-area-inset-top)] animate-fade"
+        role="dialog"
+        aria-modal="true"
         aria-label="Descanso"
       >
-        <div className="relative w-[104px] h-[104px]">
-          <svg width="104" height="104" viewBox="0 0 104 104" className="-rotate-90">
-            <circle cx="52" cy="52" r="46" fill="none" stroke="var(--surface-2)" strokeWidth="9" />
-            <circle
-              cx="52"
-              cy="52"
-              r="46"
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="9"
-              strokeLinecap="round"
-              strokeDasharray={C}
-              strokeDashoffset={C * (1 - frac)}
-              style={{ transition: 'stroke-dashoffset .2s linear' }}
-            />
-          </svg>
-          <output className={`absolute inset-0 grid place-items-center font-display text-[32px] font-bold tabular-nums ${over ? 'text-acc' : ''}`}>
-            {over ? '¡Ya!' : formatSeconds(Math.ceil(left))}
-          </output>
-        </div>
-        <div className="min-w-0">
-          <div className="text-xs font-bold uppercase tracking-wider text-acc">{over ? 'A por la siguiente' : 'Descanso'}</div>
-          <p className="text-sm text-muted mt-1 mb-3 line-clamp-2">{rest.label}</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => adjustRest(-15)} className="flex-1 h-10 rounded-xl bg-surface-2 font-bold text-sm">
+        {over && <div aria-hidden="true" className="absolute inset-0 pointer-events-none rest-flash" />}
+        <div className="relative max-w-[560px] w-full mx-auto flex-1 flex flex-col px-5 pb-safe">
+          <div className="flex items-center justify-between pt-4">
+            <div className="text-sm font-bold uppercase tracking-wider text-acc">{over ? 'A por la siguiente' : 'Descanso'}</div>
+            <button
+              type="button"
+              aria-label="Minimizar el descanso"
+              onClick={() => setCompact(true)}
+              className="h-10 px-4 rounded-full bg-surface-2 border border-line text-sm font-semibold inline-flex items-center gap-1.5"
+            >
+              <ChevronDown className="w-4 h-4" /> Minimizar
+            </button>
+          </div>
+
+          <div className="flex-1 flex flex-col items-center justify-center gap-6 min-h-0">
+            <div className="relative w-[min(82vw,340px)] aspect-square">
+              <svg viewBox="0 0 200 200" className="w-full h-full -rotate-90">
+                <circle cx="100" cy="100" r={R} fill="none" stroke="var(--surface-2)" strokeWidth="12" />
+                <circle
+                  cx="100"
+                  cy="100"
+                  r={R}
+                  fill="none"
+                  stroke="var(--accent)"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  strokeDasharray={C}
+                  strokeDashoffset={C * (1 - frac)}
+                  style={{ transition: 'stroke-dashoffset .2s linear' }}
+                />
+              </svg>
+              <output role="timer" aria-live="off" className={`absolute inset-0 grid place-items-center font-display font-bold tabular-nums leading-none text-[clamp(72px,24vw,120px)] ${over ? 'text-acc' : ''}`}>
+                {time}
+              </output>
+            </div>
+            <div className="text-center max-w-sm">
+              <div className="text-xs font-bold uppercase tracking-wider text-muted">Siguiente</div>
+              <p className="text-lg font-semibold mt-1 text-balance">{rest.label}</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 pb-4">
+            <button type="button" onClick={() => adjustRest(-15)} className="h-16 rounded-2xl bg-surface-2 font-bold text-xl">
               −15 s
             </button>
-            <button type="button" onClick={() => adjustRest(15)} className="flex-1 h-10 rounded-xl bg-surface-2 font-bold text-sm">
+            <button type="button" onClick={() => adjustRest(15)} className="h-16 rounded-2xl bg-surface-2 font-bold text-xl">
               +15 s
             </button>
-            <button type="button" onClick={skipRest} className="flex-1 h-10 rounded-xl bg-accent text-accent-ink font-bold text-sm">
-              Saltar
+            <button type="button" onClick={skipRest} className="col-span-2 h-16 rounded-full bg-accent text-accent-ink font-extrabold text-xl">
+              {over ? 'Continuar' : 'Saltar descanso'}
             </button>
           </div>
         </div>
       </div>
-    </div>
+    );
+  }
+
+  const C = 2 * Math.PI * 46;
+  return (
+    <>
+      {over && <div aria-hidden="true" className="fixed inset-0 z-[44] pointer-events-none rest-flash" />}
+      <div className="fixed left-0 right-0 bottom-0 z-[45] pb-safe px-3 pointer-events-none">
+        <div
+          className="pointer-events-auto max-w-[540px] mx-auto rounded-[28px] border border-line bg-surface/95 backdrop-blur-xl shadow-2xl p-4 grid grid-cols-[104px_1fr] gap-4 items-center animate-sheet"
+          role="timer"
+          aria-label="Descanso"
+        >
+          <button type="button" onClick={() => setCompact(false)} aria-label="Ver el descanso a pantalla completa" className="relative w-[104px] h-[104px]">
+            <svg width="104" height="104" viewBox="0 0 104 104" className="-rotate-90">
+              <circle cx="52" cy="52" r="46" fill="none" stroke="var(--surface-2)" strokeWidth="9" />
+              <circle
+                cx="52"
+                cy="52"
+                r="46"
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeDasharray={C}
+                strokeDashoffset={C * (1 - frac)}
+                style={{ transition: 'stroke-dashoffset .2s linear' }}
+              />
+            </svg>
+            <output className={`absolute inset-0 grid place-items-center font-display text-[32px] font-bold tabular-nums ${over ? 'text-acc' : ''}`}>{time}</output>
+          </button>
+          <div className="min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-acc">{over ? 'A por la siguiente' : 'Descanso'}</div>
+              <button type="button" onClick={() => setCompact(false)} aria-label="Pantalla completa" className="w-8 h-8 -mr-1 rounded-full grid place-items-center text-muted">
+                <Maximize2 className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-sm text-muted mt-1 mb-3 line-clamp-2">{rest.label}</p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => adjustRest(-15)} className="flex-1 h-10 rounded-xl bg-surface-2 font-bold text-sm">
+                −15 s
+              </button>
+              <button type="button" onClick={() => adjustRest(15)} className="flex-1 h-10 rounded-xl bg-surface-2 font-bold text-sm">
+                +15 s
+              </button>
+              <button type="button" onClick={skipRest} className="flex-1 h-10 rounded-xl bg-accent text-accent-ink font-bold text-sm">
+                Saltar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

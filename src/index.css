@@ -238,6 +238,11 @@
   .animate-sheet {
     animation: sheet-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+  .rest-flash {
+    background: var(--accent);
+    animation: rest-flash 0.65s ease-in-out 3;
+    opacity: 0;
+  }
   .animate-fade {
     animation: fade-in 0.2s ease;
   }
@@ -264,6 +269,16 @@ svg.fig .r.on {
   }
 }
 
+@keyframes rest-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.55;
+  }
+}
+
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -278,5 +293,9 @@ svg.fig .r.on {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .rest-flash {
+    animation: none !important;
+    opacity: 0.25;
   }
 }

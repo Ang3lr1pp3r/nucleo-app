@@ -16,7 +16,7 @@ import { buildDayOfType, DayTypeId, generatePlan, makeItem, newUid, planFromTemp
 import { initialPlan, initialSettings } from '../lib/migrate';
 import { setsForWeek, weightForWeek } from '../lib/progression';
 import { repsForVolume } from '../lib/reps';
-import { SoundStyle } from '../utils/sound';
+import { AlertVolume, SoundStyle } from '../utils/sound';
 import { AccentId, DEFAULT_ACCENT, isAccentId } from '../data/palettes';
 
 export type ThemePref = 'system' | 'light' | 'dark';
@@ -47,6 +47,8 @@ function useStoreValue() {
   const [muted, setMuted] = useLocalStorage<boolean>('nucleo_muted_v1', false);
   const [soundStyle, setSoundStyle] = useLocalStorage<SoundStyle>('nucleo_sound_style_v1', 'digital');
   const [vibrate, setVibrate] = useLocalStorage<boolean>('nucleo_vibrate_v2', true);
+  const [alertVolume, setAlertVolumePref] = useLocalStorage<AlertVolume>('nucleo_alert_volume_v2', 'alto');
+  const [restFullscreen, setRestFullscreen] = useLocalStorage<boolean>('nucleo_rest_fullscreen_v2', true);
   const [theme, setTheme] = useLocalStorage<ThemePref>('nucleo_theme_v2', 'dark');
   const [accent, setAccent] = useLocalStorage<AccentId>('nucleo_accent_v2', DEFAULT_ACCENT);
   const [challengeDays, setChallengeDays] = useLocalStorage<number[]>('nucleo_challenge60_days_v1', []);
@@ -374,6 +376,10 @@ function useStoreValue() {
     setSoundStyle,
     vibrate,
     setVibrate,
+    alertVolume,
+    setAlertVolume: setAlertVolumePref,
+    restFullscreen,
+    setRestFullscreen,
     theme,
     setTheme,
     accent: isAccentId(accent) ? accent : DEFAULT_ACCENT,
