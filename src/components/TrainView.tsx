@@ -271,7 +271,7 @@ export function TrainView({
       )}
 
       {/* Botón principal */}
-      <div className="fixed left-0 right-0 bottom-[96px] z-20 pointer-events-none pb-[env(safe-area-inset-bottom)]">
+      <div className="fixed left-0 right-0 bottom-[96px] z-20 pointer-events-none pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))]">
         <div className="max-w-[560px] mx-auto px-4">
           <button
             type="button"

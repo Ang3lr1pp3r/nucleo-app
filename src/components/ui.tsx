@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useId } from 'react';
 import { Check, ChevronLeft, Minus, Plus, X } from 'lucide-react';
+import { sheetClosed, sheetOpened } from '../lib/native';
 
 /* ----------------------------------------------------------------------- */
 /* Hoja inferior (bottom sheet)                                             */
@@ -38,10 +39,12 @@ export function Sheet({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
+    sheetOpened();
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
+      sheetClosed();
       document.body.style.overflow = prev;
     };
   }, [open, onClose]);

@@ -185,7 +185,7 @@ export function SessionView({
 
   return (
     <div className="fixed inset-0 z-40 bg-bg animate-sheet">
-      <div className="max-w-[560px] mx-auto h-full flex flex-col pt-[env(safe-area-inset-top)]">
+      <div className="max-w-[560px] mx-auto h-full flex flex-col pt-[var(--safe-area-inset-top,env(safe-area-inset-top))]">
         <header className="flex items-center gap-3 px-4 pt-4 pb-3">
           <button
             type="button"
@@ -567,7 +567,7 @@ function RestTimer() {
     const C = 2 * Math.PI * R;
     return (
       <div
-        className="fixed inset-0 z-[46] bg-bg flex flex-col pt-[env(safe-area-inset-top)] animate-fade"
+        className="fixed inset-0 z-[46] bg-bg flex flex-col pt-[var(--safe-area-inset-top,env(safe-area-inset-top))] animate-fade"
         role="dialog"
         aria-modal="true"
         aria-label="Descanso"

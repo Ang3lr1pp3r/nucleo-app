@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { setupBackButton } from './lib/native';
 import { setAlertVolume } from './utils/sound';
 import { Dumbbell, LineChart, PersonStanding, Play, Library, Trophy } from 'lucide-react';
 import { StoreProvider, useStore, WorkoutSummary } from './state/store';
@@ -42,6 +43,19 @@ function Shell() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [summary, setSummary] = useState<WorkoutSummary | null>(null);
   const now = useNow(Boolean(store.session) && sessionMin, 1000);
+  // Botón atrás de Android: cierra hojas y, si el entrenamiento está a pantalla
+  // completa, lo minimiza en lugar de salir de la app.
+  const sessionOpenRef = useRef(false);
+  sessionOpenRef.current = Boolean(store.session) && !sessionMin;
+  useEffect(() => {
+    setupBackButton(() => {
+      if (sessionOpenRef.current) {
+        setSessionMin(true);
+        return true;
+      }
+      return false;
+    });
+  }, []);
 
   const openHiit = (presetId?: string) => setHiit({ open: true, presetId });
   const startOrResume = (dayId: string) => {
@@ -51,7 +65,7 @@ function Shell() {
 
   return (
     <div className="min-h-dvh bg-bg text-text">
-      <main className="max-w-[560px] mx-auto px-4 pt-[max(20px,env(safe-area-inset-top))] pb-48">
+      <main className="max-w-[560px] mx-auto px-4 pt-[max(20px,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-48">
         {tab === 'entrenar' && <TrainView onOpenHiit={openHiit} onOpenSettings={() => setSettingsOpen(true)} onStart={startOrResume} />}
         {tab === 'ejercicios' && <LibraryView />}
         {tab === 'cuerpo' && <BodyView />}
@@ -63,7 +77,7 @@ function Shell() {
 
       {/* Sesión minimizada */}
       {store.session && sessionMin && tab !== 'entrenar' && (
-        <div className="fixed left-0 right-0 bottom-[96px] z-20 pb-[env(safe-area-inset-bottom)]">
+        <div className="fixed left-0 right-0 bottom-[96px] z-20 pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom))]">
           <div className="max-w-[560px] mx-auto px-4">
             <button
               type="button"
@@ -77,7 +91,7 @@ function Shell() {
       )}
 
       {/* Barra de pestañas */}
-      <nav className="fixed left-0 right-0 bottom-0 z-30 pb-[max(14px,env(safe-area-inset-bottom))] pointer-events-none" aria-label="Navegación principal">
+      <nav className="fixed left-0 right-0 bottom-0 z-30 pb-[max(14px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))] pointer-events-none" aria-label="Navegación principal">
         <div className="max-w-[560px] mx-auto px-3 pointer-events-auto">
           <div className="flex-1 flex p-1.5 rounded-full bg-surface/90 backdrop-blur-xl border border-line shadow-lg">
             {TABS.map((t) => {
@@ -153,7 +167,7 @@ function Shell() {
         <div
           key={store.toastMsg.id}
           role="status"
-          className="fixed top-[max(16px,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-text text-bg font-bold text-sm shadow-xl animate-fade max-w-[90vw] text-center"
+          className="fixed top-[max(16px,var(--safe-area-inset-top,env(safe-area-inset-top)))] left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-text text-bg font-bold text-sm shadow-xl animate-fade max-w-[90vw] text-center"
         >
           {store.toastMsg.text}
         </div>

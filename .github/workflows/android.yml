@@ -1,0 +1,89 @@
+# Compila la app de Android y la publica en la release "android-latest".
+# Descarga: pestaña Releases del repositorio → "Núcleo para Android" → archivo .apk
+#
+# Firma: añade en Settings → Secrets and variables → Actions:
+#   NUCLEO_KEYSTORE_BASE64   (el archivo .jks en base64)
+#   NUCLEO_KEYSTORE_PASSWORD (su contraseña)
+# Sin esos secretos se firma con una clave de depuración y cada APK nuevo
+# obliga a desinstalar el anterior.
+name: App de Android
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'public/offline.html'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+      - run: npx vite build
+      - run: npx cap sync android
+
+      - name: Preparar la clave de firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NUCLEO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nucleo-release.jks"
+            echo "NUCLEO_KEYSTORE_PATH=$RUNNER_TEMP/nucleo-release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Sin NUCLEO_KEYSTORE_BASE64: el APK se firma con la clave de depuración."
+          fi
+
+      - name: Compilar el APK
+        working-directory: android
+        env:
+          NUCLEO_KEYSTORE_PASSWORD: ${{ secrets.NUCLEO_KEYSTORE_PASSWORD }}
+          NUCLEO_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/nucleo.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nucleo-apk
+          path: nucleo.apk
+
+      # Solo se publica si el APK está firmado con la clave de Núcleo; si no,
+      # no se podría instalar encima de la versión que ya tienes.
+      - name: Publicar en la release android-latest
+        if: env.NUCLEO_KEYSTORE_PATH != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Núcleo para Android
+          prerelease: false
+          make_latest: true
+          body: |
+            Versión ${{ github.run_number }} de la app de Android.
+            Descarga `nucleo.apk` desde el teléfono y ábrelo para instalar o actualizar.
+          files: nucleo.apk

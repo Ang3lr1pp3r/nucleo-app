@@ -1,18 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#0f172a" />
-  <!-- Kettlebell handle -->
-  <path
-    d="M196 196v-26c0-33.137 26.863-60 60-60s60 26.863 60 60v26"
-    stroke="#f8fafc"
-    stroke-width="32"
-    stroke-linecap="round"
-  />
-  <!-- Kettlebell body -->
-  <circle cx="256" cy="292" r="114" fill="#e11d48" />
-  <!-- Core / metabolic flame mark inside -->
-  <path
-    d="M256 226c28 34 48 60 48 90 0 26.51-21.49 48-48 48s-48-21.49-48-48c0-30 20-56 48-90z"
-    fill="#ffffff"
-  />
-  <circle cx="256" cy="318" r="18" fill="#0f172a" />
+  <rect width="512" height="512" rx="112" fill="#0f1210" />
+  <rect x="185" y="120" width="142" height="133" rx="64" stroke="#c6f35a" stroke-width="28" />
+  <path d="M256 174a123 123 0 0 1 103 190H153a123 123 0 0 1 103-190z" fill="#c6f35a" />
+  <path d="M256 230l42 70 5 26-47 48-47-48 5-26z" fill="#0f1210" />
+  <ellipse cx="256" cy="329" rx="48" ry="44" fill="#0f1210" />
+  <circle cx="256" cy="330" r="16" fill="#c6f35a" />
 </svg>

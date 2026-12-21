@@ -1,0 +1,15 @@
+{
+  "appId": "app.nucleo.entrenamiento",
+  "appName": "Núcleo",
+  "webDir": "dist",
+  "backgroundColor": "#0f1210",
+  "server": {
+    "url": "https://nucleo-app-khaki.vercel.app",
+    "errorPath": "offline.html"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}

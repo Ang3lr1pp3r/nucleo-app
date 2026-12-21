@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Check, Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENT_PALETTES } from '../data/palettes';
+import { shareBackupFile } from '../lib/native';
 import { useStore, ThemePref } from '../state/store';
 import { AlertVolume, playRestEndAlert, playTimerTone, setAlertVolume as applyAlertVolume, SoundStyle, unlockAudio } from '../utils/sound';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -28,7 +29,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
   const fileRef = useRef<HTMLInputElement>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
 
-  const exportData = () => {
+  const exportData = async () => {
     const data: Record<string, unknown> = { app: 'nucleo', version: 2, exportedAt: new Date().toISOString() };
     BACKUP_KEYS.forEach((k) => {
       try {
@@ -38,11 +39,20 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
         /* clave ilegible: se omite */
       }
     });
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const json = JSON.stringify(data, null, 2);
+    const fileName = `nucleo-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    try {
+      // En la app de Android se abre el menú de compartir para guardar el archivo.
+      if (await shareBackupFile(fileName, json)) return;
+    } catch {
+      toast('No se pudo compartir la copia');
+      return;
+    }
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `nucleo-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
     toast('Copia descargada');

@@ -1,0 +1,76 @@
+apply plugin: 'com.android.application'
+
+// Firma estable para que cada APK se instale encima del anterior.
+// Local: android/keystore.properties (no se sube a git).
+// GitHub Actions: secretos NUCLEO_KEYSTORE_BASE64 y NUCLEO_KEYSTORE_PASSWORD.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) keystorePropsFile.withInputStream { keystoreProps.load(it) }
+def ksFile = System.getenv('NUCLEO_KEYSTORE_PATH') ?: keystoreProps['storeFile']
+def ksPassword = System.getenv('NUCLEO_KEYSTORE_PASSWORD') ?: keystoreProps['storePassword']
+def hasReleaseKey = ksFile && ksPassword && file(ksFile).exists()
+
+android {
+    namespace = "app.nucleo.entrenamiento"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.nucleo.entrenamiento"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode((System.getenv('NUCLEO_VERSION_CODE') ?: '1') as Integer)
+        versionName "2.0.${System.getenv('NUCLEO_VERSION_CODE') ?: '0'}"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile file(ksFile)
+                storePassword ksPassword
+                keyAlias(System.getenv('NUCLEO_KEY_ALIAS') ?: keystoreProps['keyAlias'] ?: 'nucleo')
+                keyPassword(System.getenv('NUCLEO_KEY_PASSWORD') ?: keystoreProps['keyPassword'] ?: ksPassword)
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Sin clave (por ejemplo, sin secretos en GitHub) se firma con la de depuración.
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

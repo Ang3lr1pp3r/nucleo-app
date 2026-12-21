@@ -36,6 +36,21 @@ El proyecto está conectado a Vercel: cada cambio que se sube a `main` se public
 
 Si se publica en otra ruta (por ejemplo GitHub Pages en `/nucleo-app/`), compila con `VITE_BASE=/nucleo-app/ npx vite build`.
 
+## App de Android
+
+La carpeta `android/` es la app nativa (Capacitor 8). Carga la web publicada en Vercel (`capacitor.config.json` → `server.url`), así los cambios de la web llegan solos; solo los cambios nativos necesitan un APK nuevo. La pantalla `public/offline.html` aparece si la app se abre sin internet antes de la primera carga.
+
+Compilar en local (requiere Java 21 y el SDK de Android):
+
+```bash
+npx vite build && npx cap sync android
+cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+Firma: la clave **no** está en el repositorio. En local se lee de `android/keystore.properties` (ignorado por git). En GitHub Actions (`.github/workflows/android.yml`) de los secretos `NUCLEO_KEYSTORE_BASE64` y `NUCLEO_KEYSTORE_PASSWORD`; con ellos, cada cambio en `android/` publica el APK en la release `android-latest`. Usa siempre la misma clave: si cambia, Android obliga a desinstalar la app (y se pierden sus datos locales).
+
+Los datos de la app de Android son independientes de los del navegador. Para pasarlos: en la web, Ajustes → Descargar copia; en la app, Ajustes → Restaurar copia.
+
 ## Estructura
 
 ```
