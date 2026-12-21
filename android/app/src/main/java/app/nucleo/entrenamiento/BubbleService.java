@@ -208,7 +208,7 @@ public class BubbleService extends Service implements MediaWatcher.Listener {
             startActivity(i);
         });
         panelStatus.setOnClickListener(v -> {
-            if (!MediaWatcher.hasAccess(this)) openNotificationAccess();
+            if (!MediaWatcher.hasAccess(this) && hasListenerService()) openNotificationAccess();
         });
 
         windowManager.addView(root, params);
@@ -350,11 +350,16 @@ public class BubbleService extends Service implements MediaWatcher.Listener {
             panelArt.setImageTintList(ColorStateList.valueOf(accent));
         }
         if (!access) {
-            panelTitle.setText("Falta un permiso");
-            panelSubtitle.setText("Acceso a notificaciones");
-            panelStatus.setText("Toca aquí para activar el acceso a notificaciones de Núcleo y controlar tu música.");
-            panelStatus.setTextColor(accent);
-            panelStatus.setVisibility(View.VISIBLE);
+            // Controles básicos con teclas multimedia; sin título ni portada.
+            panelTitle.setText("Tu música");
+            panelSubtitle.setText("Controla la app que esté sonando");
+            if (hasListenerService()) {
+                panelStatus.setText("Activa el acceso a notificaciones para ver la canción y la portada (toca aquí).");
+                panelStatus.setTextColor(accent);
+                panelStatus.setVisibility(View.VISIBLE);
+            } else {
+                panelStatus.setVisibility(View.GONE);
+            }
         } else if (!session) {
             panelTitle.setText("No hay música sonando");
             panelSubtitle.setText("Abre Spotify o YouTube Music");
@@ -367,8 +372,8 @@ public class BubbleService extends Service implements MediaWatcher.Listener {
             panelSubtitle.setText(artist != null ? artist + " · " + app : app);
             panelStatus.setVisibility(View.GONE);
         }
-        panelControls.setAlpha(session ? 1f : 0.35f);
-        panelControls.setEnabled(session);
+        boolean controllable = session || !access;
+        panelControls.setAlpha(controllable ? 1f : 0.35f);
 
         GradientDrawable playBg = new GradientDrawable();
         playBg.setShape(GradientDrawable.OVAL);
@@ -407,6 +412,16 @@ public class BubbleService extends Service implements MediaWatcher.Listener {
             startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         }
         setExpanded(false);
+    }
+
+    /** La versión instalada incluye el servicio de acceso a notificaciones. */
+    private boolean hasListenerService() {
+        try {
+            getPackageManager().getServiceInfo(new android.content.ComponentName(this, MediaListenerService.class), 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private int dp(int v) {

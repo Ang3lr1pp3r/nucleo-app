@@ -76,11 +76,12 @@ export function BubbleSettings() {
     <>
       {title}
       <p className="text-xs text-muted px-1 mb-2">
-        Un círculo flotante encima de cualquier app con los controles de Spotify, YouTube Music u otro reproductor. Se oculta mientras estás en Núcleo.
+        Un círculo flotante encima de cualquier app con los controles de Spotify, YouTube Music u otro reproductor: reproducir, pausar, siguiente y anterior. Se oculta mientras estás en Núcleo.
       </p>
       <div className="bg-surface-2 rounded-[20px] divide-y divide-line">
         {step(status.overlay, 'Mostrar sobre otras apps', 'Para dibujar la burbuja', () => openOverlaySettings())}
-        {step(status.mediaAccess, 'Acceso a notificaciones', 'Para ver y controlar la música que suena', () => openNotificationAccessSettings())}
+        {status.mediaAccessSupported !== false &&
+          step(status.mediaAccess, 'Acceso a notificaciones', 'Opcional: para ver la canción y la portada', () => openNotificationAccessSettings())}
         {step(status.notifications, 'Notificaciones', 'Aviso fijo que mantiene la burbuja abierta', async () => {
           const r = await requestNotifications();
           if (!r.granted) openAppSettings();
@@ -95,7 +96,7 @@ export function BubbleSettings() {
         </div>
       </div>
 
-      {!status.mediaAccess && (
+      {!status.mediaAccess && status.mediaAccessSupported !== false && (
         <p className="text-xs text-muted mt-2 px-1">
           Si Android dice «Ajuste restringido»: abre{' '}
           <button type="button" className="font-semibold text-acc" onClick={() => openAppSettings()}>

@@ -9,6 +9,8 @@ export interface BubbleStatus {
   needsUpdate: boolean;
   overlay: boolean;
   mediaAccess: boolean;
+  /** La app incluye el acceso a notificaciones (título y portada). */
+  mediaAccessSupported?: boolean;
   notifications: boolean;
   running: boolean;
   manufacturer?: string;

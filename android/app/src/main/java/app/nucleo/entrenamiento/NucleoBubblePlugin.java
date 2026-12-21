@@ -74,6 +74,14 @@ public class NucleoBubblePlugin extends Plugin {
         r.put("available", true);
         r.put("overlay", overlayAllowed());
         r.put("mediaAccess", MediaWatcher.hasAccess(getContext()));
+        boolean listener;
+        try {
+            getContext().getPackageManager().getServiceInfo(new ComponentName(getContext(), MediaListenerService.class), 0);
+            listener = true;
+        } catch (Exception e) {
+            listener = false;
+        }
+        r.put("mediaAccessSupported", listener);
         r.put("notifications", notificationsAllowed());
         r.put("running", BubbleService.isRunning());
         r.put("sdk", Build.VERSION.SDK_INT);

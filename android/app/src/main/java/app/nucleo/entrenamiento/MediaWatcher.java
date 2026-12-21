@@ -5,12 +5,15 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 
 import androidx.core.app.NotificationManagerCompat;
 
@@ -191,17 +194,35 @@ public class MediaWatcher implements MediaSessionManager.OnActiveSessionsChanged
 
     /* ------------------------------ Controles ------------------------------ */
 
+    /*
+     * Sin acceso a notificaciones no se puede leer la sesión, pero sí enviar las
+     * teclas multimedia (como los botones de unos auriculares): Android las
+     * entrega a la última app que reprodujo música. No necesita permisos.
+     */
+    private void sendMediaKey(int keyCode) {
+        AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+        long now = SystemClock.uptimeMillis();
+        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0));
+        am.dispatchMediaKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0));
+    }
+
     public void playPause() {
-        if (current == null) return;
+        if (current == null) {
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            return;
+        }
         if (isPlaying()) current.getTransportControls().pause();
         else current.getTransportControls().play();
     }
 
     public void next() {
         if (current != null) current.getTransportControls().skipToNext();
+        else sendMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT);
     }
 
     public void previous() {
         if (current != null) current.getTransportControls().skipToPrevious();
+        else sendMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS);
     }
 }
