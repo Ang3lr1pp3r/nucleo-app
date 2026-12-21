@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { setupBackButton } from './lib/native';
+import { isNativeApp, setupBackButton } from './lib/native';
+import { bubbleStatus, startBubble, stopBubble } from './lib/bubble';
+import { ACCENT_PALETTES } from './data/palettes';
 import { setAlertVolume } from './utils/sound';
 import { Dumbbell, LineChart, PersonStanding, Play, Library, Trophy } from 'lucide-react';
 import { StoreProvider, useStore, WorkoutSummary } from './state/store';
@@ -56,6 +58,24 @@ function Shell() {
       return false;
     });
   }, []);
+
+  // Burbuja de música (app de Android): aparece al empezar un entrenamiento y
+  // se quita al terminarlo, si el usuario lo tiene activado.
+  const hasSession = Boolean(store.session);
+  const bubbleStartedByUs = useRef(false);
+  useEffect(() => {
+    if (!isNativeApp() || !store.bubbleAuto) return;
+    if (hasSession && !bubbleStartedByUs.current) {
+      bubbleStatus().then((st) => {
+        if (!st.available || !st.overlay || st.running) return;
+        const p = ACCENT_PALETTES.find((x) => x.id === store.accent) ?? ACCENT_PALETTES[0];
+        startBubble(p.swatch, p.ink).then((ok) => (bubbleStartedByUs.current = ok));
+      });
+    } else if (!hasSession && bubbleStartedByUs.current) {
+      bubbleStartedByUs.current = false;
+      stopBubble();
+    }
+  }, [hasSession, store.bubbleAuto, store.accent]);
 
   const openHiit = (presetId?: string) => setHiit({ open: true, presetId });
   const startOrResume = (dayId: string) => {

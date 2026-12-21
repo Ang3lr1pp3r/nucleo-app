@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Check, Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENT_PALETTES } from '../data/palettes';
 import { shareBackupFile } from '../lib/native';
+import { BubbleSettings } from './BubbleSettings';
 import { useStore, ThemePref } from '../state/store';
 import { AlertVolume, playRestEndAlert, playTimerTone, setAlertVolume as applyAlertVolume, SoundStyle, unlockAudio } from '../utils/sound';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -21,7 +22,8 @@ const BACKUP_KEYS = [
   'nucleo_muted_v1',
   'nucleo_vibrate_v2',
   'nucleo_alert_volume_v2',
-  'nucleo_rest_fullscreen_v2'
+  'nucleo_rest_fullscreen_v2',
+  'nucleo_bubble_auto_v2'
 ];
 
 export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -226,6 +228,8 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
         El aviso usa el volumen multimedia del teléfono, el mismo que tu música. Si no lo oyes, prueba el tono Alarma con volumen Máximo. Al terminar
         el descanso la pantalla también parpadea.
       </p>
+
+      <BubbleSettings />
 
       <h3 className="font-semibold text-sm text-muted mt-6 mb-2 px-1">Tus datos</h3>
       <p className="text-xs text-muted px-1 mb-2">

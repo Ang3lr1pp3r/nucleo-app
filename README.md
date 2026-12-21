@@ -49,6 +49,8 @@ cd android && ./gradlew assembleRelease   # app/build/outputs/apk/release/app-re
 
 Firma: la clave **no** está en el repositorio. En local se lee de `android/keystore.properties` (ignorado por git). En GitHub Actions (`.github/workflows/android.yml`) de los secretos `NUCLEO_KEYSTORE_BASE64` y `NUCLEO_KEYSTORE_PASSWORD`; con ellos, cada cambio en `android/` publica el APK en la release `android-latest`. Usa siempre la misma clave: si cambia, Android obliga a desinstalar la app (y se pierden sus datos locales).
 
+Burbuja de música (`BubbleService`, `MediaWatcher`, `MediaListenerService`, `NucleoBubblePlugin` en `android/app/src/main/java/app/nucleo/entrenamiento/`): un círculo flotante encima de otras apps con los controles de la música que suena (Spotify, YouTube Music u otro reproductor). Necesita los permisos «Mostrar sobre otras apps» y «Acceso a notificaciones», que se activan desde Ajustes → Burbuja de música. La parte web está en `src/lib/bubble.ts` y `src/components/BubbleSettings.tsx`.
+
 Los datos de la app de Android son independientes de los del navegador. Para pasarlos: en la web, Ajustes → Descargar copia; en la app, Ajustes → Restaurar copia.
 
 ## Estructura

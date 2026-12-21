@@ -20,6 +20,27 @@
             </intent-filter>
         </activity>
 
+        <!-- Burbuja flotante con los controles de música -->
+        <service
+            android:name=".BubbleService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Burbuja flotante con los controles de la música del usuario durante el entrenamiento" />
+        </service>
+
+        <!-- Acceso a notificaciones: solo para leer y controlar la música que suena -->
+        <service
+            android:name=".MediaListenerService"
+            android:exported="true"
+            android:label="Núcleo · controles de música"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -34,4 +55,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Vibración al terminar el descanso -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Burbuja flotante encima de otras apps -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Para abrir Spotify y YouTube Music desde la burbuja -->
+    <queries>
+        <package android:name="com.spotify.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+    </queries>
 </manifest>
