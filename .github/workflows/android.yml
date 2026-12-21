@@ -62,7 +62,6 @@ jobs:
         working-directory: android
         env:
           NUCLEO_KEYSTORE_PASSWORD: ${{ secrets.NUCLEO_KEYSTORE_PASSWORD }}
-          NUCLEO_VERSION_CODE: ${{ github.run_number }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon

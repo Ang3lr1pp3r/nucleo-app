@@ -17,8 +17,11 @@ android {
         applicationId "app.nucleo.entrenamiento"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((System.getenv('NUCLEO_VERSION_CODE') ?: '1') as Integer)
-        versionName "2.0.${System.getenv('NUCLEO_VERSION_CODE') ?: '0'}"
+        // Minutos desde el 1 de enero de 2026: cada compilación (aquí o en GitHub)
+        // tiene un número mayor que la anterior, así Android siempre acepta la nueva.
+        def buildMinutes = (int) ((System.currentTimeMillis() / 1000L - 1767225600L) / 60L)
+        versionCode((System.getenv('NUCLEO_VERSION_CODE') ?: "${buildMinutes}") as Integer)
+        versionName "2.${new Date().format('yyyyMMdd.HHmm', TimeZone.getTimeZone('UTC'))}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
