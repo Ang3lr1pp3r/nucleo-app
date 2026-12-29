@@ -33,6 +33,31 @@ export const EXTRA_EXERCISES_3: Extra[] = [
     avoid: []
   },
 
+  /* ------------------------------ PIERNAS ------------------------------ */
+  {
+    id: 'maq-seated-leg-press',
+    name: 'Prensa de Piernas Sentada en Máquina',
+    equipment: 'maquinas',
+    focus: 'Fuerza Compuesta',
+    muscles: 'Cuádriceps, glúteos, isquiotibiales',
+    calorieIntensity: 'Alta',
+    defaultSets: 4,
+    defaultReps: '12',
+    defaultRestSec: 75,
+    defaultWeightKg: 60,
+    cues: [
+      'Ajusta el respaldo para que, con los pies en la plataforma, las rodillas queden a unos 90° al empezar.',
+      'Pies a la anchura de hombros en el centro de la plataforma; agarra las asas y pega la espalda al respaldo.',
+      'Empuja con todo el pie hasta casi estirar las piernas, sin bloquear las rodillas, y vuelve despacio sin que choquen las placas.'
+    ],
+    breathingTip: 'Inhala al flexionar las rodillas, exhala al empujar.',
+    commonMistake: 'Despegar la cadera o la zona lumbar del asiento al flexionar, o bloquear las rodillas al final.',
+    alternativeId: 'maq-leg-press',
+    group: 'piernas',
+    compound: true,
+    avoid: []
+  },
+
   /* ---------------------------- ANTEBRAZOS ---------------------------- */
   {
     id: 'db-wrist-curl',

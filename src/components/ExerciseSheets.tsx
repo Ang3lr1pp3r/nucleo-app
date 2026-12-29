@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowRightLeft, ExternalLink, Plus, Search, Trash2,
 import { ALL_EQUIPMENT, EXERCISES, EXERCISE_BY_ID, EQUIPMENT_LABELS, GROUP_LABELS, RESTRICTION_LABELS } from '../data/catalog';
 import { alternativesFor } from '../lib/generator';
 import { parseReps, withRepsNumber } from '../lib/reps';
+import { makeMatcher } from '../lib/search';
 import { weightStep, weightForWeek, setsForWeek } from '../lib/progression';
 import { useStore } from '../state/store';
 import { EquipmentType, Exercise, MuscleGroup, PlanItem } from '../types';
@@ -207,10 +208,6 @@ export function ItemEditorSheet({
 const ZONES: (MuscleGroup | 'todas')[] = ['todas', 'pecho', 'espalda', 'hombros', 'brazos', 'antebrazo', 'piernas', 'gluteos', 'abdomen', 'cuerpo'];
 type EquipFilter = 'mi-equipo' | 'todo' | EquipmentType;
 
-function normalize(t: string) {
-  return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-}
-
 export function ExercisePicker({
   initialZone,
   recommendedIds = [],
@@ -230,12 +227,12 @@ export function ExercisePicker({
   const [equip, setEquip] = useState<EquipFilter>('mi-equipo');
 
   const list = useMemo(() => {
-    const needle = normalize(q.trim());
+    const matches = makeMatcher(q);
     const filtered = EXERCISES.filter((e) => {
       if (zone !== 'todas' && e.group !== zone) return false;
       if (equip === 'mi-equipo' && !settings.equipment[e.equipment]) return false;
       if (equip !== 'mi-equipo' && equip !== 'todo' && e.equipment !== equip) return false;
-      if (needle && !normalize(`${e.name} ${e.muscles}`).includes(needle)) return false;
+      if (!matches(`${e.name} ${e.muscles}`)) return false;
       return true;
     });
     const rank = (e: Exercise) => {
