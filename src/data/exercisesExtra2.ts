@@ -102,7 +102,7 @@ export const EXTRA_EXERCISES_2: Extra[] = [
   },
   {
     id: 'maq-tbar-row',
-    name: 'Remo en T con Apoyo de Pecho',
+    name: 'Remo en T en Máquina con Pecho Apoyado',
     equipment: 'maquinas',
     focus: 'Fuerza Compuesta',
     muscles: 'Espalda media, dorsales, trapecio, deltoides posterior',
@@ -112,12 +112,12 @@ export const EXTRA_EXERCISES_2: Extra[] = [
     defaultRestSec: 90,
     defaultWeightKg: 30,
     cues: [
-      'Apoya el pecho en el soporte y agarra las asas con los brazos estirados.',
-      'Tira llevando los codos hacia atrás y juntando las escápulas.',
-      'Baja controlando sin despegar el pecho del apoyo.'
+      'Apoya el pecho en el soporte, pies firmes en la plataforma, y agarra las asas con los brazos estirados.',
+      'Agarre superior (ancho, palmas abajo) y codos abiertos: más espalda alta y deltoides posterior. Agarre neutro (cerrado) y codos pegados: más dorsal.',
+      'Tira llevando los codos atrás hasta juntar las escápulas y baja controlando sin despegar el pecho del apoyo.'
     ],
     breathingTip: 'Exhala al tirar, inhala al bajar.',
-    commonMistake: 'Levantar el pecho del apoyo para impulsarse.',
+    commonMistake: 'Levantar el pecho del apoyo o estirar las piernas para impulsar el peso.',
     alternativeId: 'bar-bent-row',
     group: 'espalda',
     compound: true,
