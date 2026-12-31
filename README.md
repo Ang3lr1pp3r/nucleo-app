@@ -14,7 +14,8 @@ App de entrenamiento para perder grasa abdominal y ganar o mantener músculo. Fu
 - **Temporizador HIIT** (intervalos, EMOM y cronómetro) con bloques sugeridos.
 - **Biblioteca de 152 ejercicios**, incluida una zona de antebrazos, con técnica, respiración y error común, y fotos de posición inicial y final que se alternan para mostrar el movimiento.
 - **Buscador al cambiar o añadir ejercicios**, por nombre, zona y equipo, con alternativas recomendadas.
-- **Cuerpo**: peso, cintura, pasos, relación cintura/altura y calculadora de calorías y proteína.
+- **Comida**: meta diaria de calorías y macros (Mifflin-St Jeor) para bajar grasa, mantener o ganar músculo; registro por desayuno, almuerzo, cena y snacks con una base de 154 alimentos y porciones caseras; alimentos propios, calorías rápidas, repetir lo del día anterior, agua, gráfica de los últimos 7 días y sugerencia de ajuste de la meta según cómo va el peso.
+- **Cuerpo**: peso, cintura, pasos y relación cintura/altura.
 - **Progreso**: índice de fuerza, semana actual y racha, volumen semanal, mejores marcas, series por grupo y reto de 60 días.
 - **Tema claro, oscuro o del sistema**, **8 colores de acento** (lima, naranja, coral, rosa, violeta, azul, turquesa y amarillo) y copia de seguridad de tus datos en un archivo.
 
@@ -66,5 +67,7 @@ src/components/         Pantallas y componentes
 ```
 
 ## Créditos
+
+Los valores de los alimentos (`src/data/foods.ts`) son aproximados por 100 g, basados en tablas de referencia (USDA FoodData Central).
 
 Las fotos de los ejercicios vienen de [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), de dominio público (Unlicense). Están en `public/exercises/` convertidas a WebP, y la correspondencia con cada ejercicio está en `src/data/photos.ts`. Halo con kettlebell, burpees, hollow hold y la prensa de piernas sentada no tienen foto en esa base y usan la silueta muscular. Los lotes `src/data/exercisesExtra2.ts` y `src/data/exercisesExtra3.ts` traen su propia correspondencia de fotos en el mismo archivo.

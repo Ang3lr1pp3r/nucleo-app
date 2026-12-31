@@ -16,8 +16,10 @@ import { buildDayOfType, DayTypeId, generatePlan, makeItem, newUid, planFromTemp
 import { initialPlan, initialSettings } from '../lib/migrate';
 import { setsForWeek, weightForWeek } from '../lib/progression';
 import { repsForVolume } from '../lib/reps';
+import { localISO } from '../lib/dates';
 import { AlertVolume, SoundStyle } from '../utils/sound';
 import { AccentId, DEFAULT_ACCENT, isAccentId } from '../data/palettes';
+import { useNutritionState } from './nutrition';
 
 export type ThemePref = 'system' | 'light' | 'dark';
 
@@ -53,6 +55,7 @@ function useStoreValue() {
   const [theme, setTheme] = useLocalStorage<ThemePref>('nucleo_theme_v2', 'dark');
   const [accent, setAccent] = useLocalStorage<AccentId>('nucleo_accent_v2', DEFAULT_ACCENT);
   const [challengeDays, setChallengeDays] = useLocalStorage<number[]>('nucleo_challenge60_days_v1', []);
+  const nutrition = useNutritionState();
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ id: number; text: string } | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -307,7 +310,7 @@ function useStoreValue() {
     const lastWeight = [...measurements].sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.weightKg ?? deficit.weightKg;
     const workout: CompletedWorkout = {
       id: `wk-${Date.now()}`,
-      date: new Date().toISOString().slice(0, 10),
+      date: localISO(),
       dayTitle: session.dayTitle,
       exercisesCount: exercises.length,
       setsCompleted: setsDone,
@@ -334,6 +337,7 @@ function useStoreValue() {
   );
 
   return {
+    ...nutrition,
     settings,
     setSettings,
     updateSettings,

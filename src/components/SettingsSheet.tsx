@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { Check, Download, Monitor, Moon, Sun, Upload } from 'lucide-react';
 import { ACCENT_PALETTES } from '../data/palettes';
 import { shareBackupFile } from '../lib/native';
+import { localISO } from '../lib/dates';
+import { NUTRITION_KEYS } from '../state/nutrition';
 import { BubbleSettings } from './BubbleSettings';
 import { useStore, ThemePref } from '../state/store';
 import { AlertVolume, playRestEndAlert, playTimerTone, setAlertVolume as applyAlertVolume, SoundStyle, unlockAudio } from '../utils/sound';
@@ -23,7 +25,8 @@ const BACKUP_KEYS = [
   'nucleo_vibrate_v2',
   'nucleo_alert_volume_v2',
   'nucleo_rest_fullscreen_v2',
-  'nucleo_bubble_auto_v2'
+  'nucleo_bubble_auto_v2',
+  ...NUTRITION_KEYS
 ];
 
 export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -42,7 +45,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       }
     });
     const json = JSON.stringify(data, null, 2);
-    const fileName = `nucleo-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    const fileName = `nucleo-copia-${localISO()}.json`;
     try {
       // En la app de Android se abre el menú de compartir para guardar el archivo.
       if (await shareBackupFile(fileName, json)) return;

@@ -208,5 +208,65 @@ export interface DeficitProfile {
   age: number;
   sex: 'masculino' | 'femenino';
   activityFactor: number;
+  /** Positivo: déficit (bajar grasa). 0: mantener. Negativo: superávit (ganar músculo). */
   deficitTarget: number;
+  /** Ajuste manual según cómo va el peso, en kcal. */
+  kcalAdjust?: number;
+  /** Fecha del último ajuste, para no sugerir otro enseguida. */
+  adjustedAt?: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Comida                                                              */
+/* ------------------------------------------------------------------ */
+
+export type FoodCategory =
+  | 'proteinas'
+  | 'lacteos'
+  | 'cereales'
+  | 'legumbres'
+  | 'verduras'
+  | 'frutas'
+  | 'grasas'
+  | 'bebidas'
+  | 'dulces'
+  | 'platos'
+  | 'suplementos'
+  | 'propios';
+
+export interface FoodPortion {
+  label: string;
+  g: number;
+}
+
+/** Alimento con sus valores por 100 g. */
+export interface FoodItem {
+  id: string;
+  name: string;
+  cat: FoodCategory;
+  kcal: number;
+  p: number;
+  c: number;
+  f: number;
+  portions: FoodPortion[];
+}
+
+export type MealId = 'desayuno' | 'almuerzo' | 'cena' | 'snacks';
+
+/** Lo que se comió. Guarda los valores calculados para que el historial no cambie si se edita el alimento. */
+export interface FoodEntry {
+  id: string;
+  date: string;
+  meal: MealId;
+  /** Sin alimento: entrada de calorías rápidas. */
+  foodId?: string;
+  name: string;
+  /** Porción elegida ("g" si son gramos) y cuántas. */
+  unit: string;
+  qty: number;
+  grams: number;
+  kcal: number;
+  p: number;
+  c: number;
+  f: number;
 }

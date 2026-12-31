@@ -46,10 +46,23 @@ export function LineSpark({ values, unit, startLabel, endLabel }: { values: numb
 }
 
 /** Barras verticales con eje en múltiplos redondos. */
-export function Bars({ values, labels, highlightLast = true, format }: { values: number[]; labels: string[]; highlightLast?: boolean; format: (v: number) => string }) {
+export function Bars({
+  values,
+  labels,
+  highlightLast = true,
+  format,
+  target
+}: {
+  values: number[];
+  labels: string[];
+  highlightLast?: boolean;
+  format: (v: number) => string;
+  /** Línea de meta opcional. */
+  target?: number;
+}) {
   const W = 320;
   const H = 150;
-  const rawMax = Math.max(1, ...values);
+  const rawMax = Math.max(1, ...values, target ?? 0);
   const mag = Math.pow(10, Math.floor(Math.log10(rawMax)));
   const max = Math.ceil(rawMax / mag) * mag;
   const left = 38;
@@ -66,6 +79,9 @@ export function Bars({ values, labels, highlightLast = true, format }: { values:
           </text>
         </g>
       ))}
+      {target ? (
+        <line x1={left} x2={W} y1={Y(target)} y2={Y(target)} stroke="var(--accent-text)" strokeWidth="1.5" strokeDasharray="5 4" />
+      ) : null}
       {values.map((v, i) => {
         const x = left + i * slot + (slot - bw) / 2;
         const on = highlightLast && i === values.length - 1;

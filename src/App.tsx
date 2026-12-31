@@ -3,7 +3,7 @@ import { isNativeApp, setupBackButton } from './lib/native';
 import { bubbleStatus, startBubble, stopBubble } from './lib/bubble';
 import { ACCENT_PALETTES } from './data/palettes';
 import { setAlertVolume } from './utils/sound';
-import { Dumbbell, LineChart, PersonStanding, Play, Library, Trophy } from 'lucide-react';
+import { Dumbbell, LineChart, PersonStanding, Play, Library, Trophy, Utensils } from 'lucide-react';
 import { StoreProvider, useStore, WorkoutSummary } from './state/store';
 import { useApplyTheme } from './hooks/useTheme';
 import { TrainView } from './components/TrainView';
@@ -11,6 +11,7 @@ import { SessionView } from './components/SessionView';
 import { HiitTimer } from './components/HiitTimer';
 import { LibraryView } from './components/LibraryView';
 import { BodyView } from './components/BodyView';
+import { FoodView } from './components/FoodView';
 import { ProgressView } from './components/ProgressView';
 import { SettingsSheet } from './components/SettingsSheet';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -18,11 +19,12 @@ import { PrimaryButton, Sheet, fmtNum } from './components/ui';
 import { formatSeconds } from './lib/reps';
 import { useNow } from './hooks/useNow';
 
-type Tab = 'entrenar' | 'ejercicios' | 'cuerpo' | 'progreso';
+type Tab = 'entrenar' | 'ejercicios' | 'comida' | 'cuerpo' | 'progreso';
 
 const TABS: { id: Tab; label: string; icon: typeof Dumbbell }[] = [
   { id: 'entrenar', label: 'Entrenar', icon: Dumbbell },
   { id: 'ejercicios', label: 'Ejercicios', icon: Library },
+  { id: 'comida', label: 'Comida', icon: Utensils },
   { id: 'cuerpo', label: 'Cuerpo', icon: PersonStanding },
   { id: 'progreso', label: 'Progreso', icon: LineChart }
 ];
@@ -88,7 +90,8 @@ function Shell() {
       <main className="max-w-[560px] mx-auto px-4 pt-[max(20px,var(--safe-area-inset-top,env(safe-area-inset-top)))] pb-48">
         {tab === 'entrenar' && <TrainView onOpenHiit={openHiit} onOpenSettings={() => setSettingsOpen(true)} onStart={startOrResume} />}
         {tab === 'ejercicios' && <LibraryView />}
-        {tab === 'cuerpo' && <BodyView />}
+        {tab === 'comida' && <FoodView />}
+        {tab === 'cuerpo' && <BodyView onGoFood={() => { setTab('comida'); window.scrollTo({ top: 0 }); }} />}
         {tab === 'progreso' && <ProgressView onGoTrain={() => setTab('entrenar')} />}
       </main>
 

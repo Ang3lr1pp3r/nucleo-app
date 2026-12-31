@@ -4,6 +4,7 @@ import { EXERCISE_BY_ID, FOCUS_GROUPS, GROUP_LABELS } from '../data/catalog';
 import { setsForWeek } from '../lib/progression';
 import { repsForOneRm } from '../lib/reps';
 import { useStore } from '../state/store';
+import { localISO } from '../lib/dates';
 import { CompletedWorkout, MuscleGroup } from '../types';
 import { Bars } from './charts';
 import { ExerciseThumb } from './MuscleFigure';
@@ -35,7 +36,7 @@ export function ProgressView({ onGoTrain }: { onGoTrain: () => void }) {
     // Mejor 1RM estimado por grupo (solo multiarticulares)
     const bestBy: Partial<Record<MuscleGroup, number>> = {};
     const bestEx: Record<string, { kg: number; reps: string; date: string; before: number }> = {};
-    const monthAgo = new Date(today.getTime() - 30 * 864e5).toISOString().slice(0, 10);
+    const monthAgo = localISO(new Date(today.getTime() - 30 * 864e5));
     [...workouts].sort((a, b) => a.date.localeCompare(b.date)).forEach((w) =>
       (w.exercises ?? []).forEach((ex) => {
         const e = EXERCISE_BY_ID[ex.exerciseId];
