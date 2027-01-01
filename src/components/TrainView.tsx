@@ -229,9 +229,7 @@ export function TrainView({
                 <span className="min-w-0">
                   <span className="block font-semibold truncate">{e.name}</span>
                   <span className="block text-sm text-muted tabular-nums">
-                    <b className="text-text font-semibold">
-                      {sets} × {it.reps}
-                    </b>
+                    <b className="text-text font-semibold">{it.method === 'm37' ? `3/7 × ${sets} ${sets === 1 ? 'bloque' : 'bloques'}` : `${sets} × ${it.reps}`}</b>
                     {kg > 0 ? ` · ${fmtNum(kg)} kg` : ''} · {it.restSec} s
                   </span>
                   {up && (

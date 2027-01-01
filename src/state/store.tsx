@@ -18,6 +18,7 @@ import { setsForWeek, weightForWeek } from '../lib/progression';
 import { repsForVolume } from '../lib/reps';
 import { localISO } from '../lib/dates';
 import { suggestNext } from '../lib/overload';
+import { m37Sets } from '../lib/methods';
 import { AlertVolume, SoundStyle } from '../utils/sound';
 import { AccentId, DEFAULT_ACCENT, isAccentId } from '../data/palettes';
 import { useNutritionState } from './nutrition';
@@ -250,7 +251,11 @@ function useStoreValue() {
             exerciseId: it.exerciseId,
             targetReps: it.reps,
             restSec: it.restSec,
-            sets: Array.from({ length: setsForWeek(it.sets, week) }, () => ({ weightKg: kg, reps: it.reps, done: false }))
+            ...(it.method ? { method: it.method } : {}),
+            sets:
+              it.method === 'm37'
+                ? m37Sets(setsForWeek(it.sets, week), kg, it.restSec)
+                : Array.from({ length: setsForWeek(it.sets, week) }, () => ({ weightKg: kg, reps: it.reps, done: false }))
           };
         })
       });
@@ -309,7 +314,8 @@ function useStoreValue() {
         sets: done.map((s) => ({ weightKg: Number(s.weightKg) || 0, reps: String(s.reps) })),
         target: item.targetReps,
         plannedSets: item.sets.length,
-        ...(item.feel ? { feel: item.feel } : {})
+        ...(item.feel ? { feel: item.feel } : {}),
+        ...(item.method ? { method: item.method } : {})
       });
     });
     const minutes = Math.max(1, Math.round((Date.now() - session.startedAt) / 60000));

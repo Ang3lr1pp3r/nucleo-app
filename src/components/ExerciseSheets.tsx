@@ -10,7 +10,8 @@ import { EquipmentType, Exercise, MuscleGroup, PlanItem } from '../types';
 import { getYoutubeTechniqueUrl } from '../utils/youtube';
 import { EXERCISE_PHOTOS } from '../data/photos';
 import { ExerciseMedia, ExerciseThumb } from './MuscleFigure';
-import { GhostButton, PrimaryButton, Sheet, Stepper, Tag, fmtNum } from './ui';
+import { GhostButton, PrimaryButton, Sheet, Stepper, Tag, Toggle, fmtNum } from './ui';
+import { M37, methodPlanPatch } from '../lib/methods';
 
 /* ----------------------------------------------------------------------- */
 /* Detalle técnico                                                          */
@@ -119,10 +120,11 @@ export function ItemEditorSheet({
   onSwap: () => void;
   onTechnique: () => void;
 }) {
-  const { updateItem, removeItem, moveItem, week, toast } = useStore();
+  const { updateItem, removeItem, moveItem, week, toast, settings } = useStore();
   const e = item ? EXERCISE_BY_ID[item.exerciseId] : undefined;
   if (!item || !e) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
   const p = parseReps(item.reps);
+  const m37 = item.method === 'm37';
   const isTime = p.kind === 'time';
   const step = weightStep(item.weightKg, e.equipment);
   const shownKg = weightForWeek(item, week, e.equipment);
@@ -139,8 +141,16 @@ export function ItemEditorSheet({
         </div>
       </div>
       <div className="bg-surface-2 rounded-[20px]">
-        <Stepper label="Series" value={item.sets} min={1} max={10} step={1} onChange={(v) => updateItem(dayId, item.uid, { sets: v })} />
-        {p.value !== null && p.kind !== 'distance' && (
+        <Stepper
+          label={m37 ? 'Bloques' : 'Series'}
+          hint={m37 ? '5 series por bloque' : undefined}
+          value={item.sets}
+          min={1}
+          max={m37 ? 3 : 10}
+          step={1}
+          onChange={(v) => updateItem(dayId, item.uid, { sets: v })}
+        />
+        {!m37 && p.value !== null && p.kind !== 'distance' && (
           <Stepper
             label={isTime ? 'Tiempo' : 'Repeticiones'}
             hint={isTime ? 'segundos' : p.perSide ? 'por lado' : undefined}
@@ -163,7 +173,7 @@ export function ItemEditorSheet({
         />
         <Stepper
           label="Descanso"
-          hint="segundos entre series"
+          hint={m37 ? `segundos entre bloques (entre series, ${M37.shortRest} s)` : 'segundos entre series'}
           value={item.restSec}
           min={0}
           max={300}
@@ -173,8 +183,26 @@ export function ItemEditorSheet({
       </div>
       {week > 1 && (
         <p className="text-xs text-muted mt-2 px-1">
-          Esta semana: {setsForWeek(item.sets, week)} series con {fmtNum(shownKg)} kg (progresión automática).
+          Esta semana: {setsForWeek(item.sets, week)} {m37 ? 'bloques' : 'series'} con {fmtNum(shownKg)} kg (progresión automática).
         </p>
+      )}
+      {(m37 || p.kind === 'reps') && (
+        <div className="flex items-center gap-3 rounded-[20px] bg-surface-2 px-4 py-3 mt-3">
+          <div className="flex-1">
+            <div className="font-semibold">{M37.label}</div>
+            <div className="text-xs text-muted">
+              Bloques de 3, 4, 5, 6 y 7 reps seguidas con el mismo peso y {M37.shortRest} s de pausa. Usa un peso con el que harías unas 12 a 15 reps.
+            </div>
+          </div>
+          <Toggle
+            label={M37.label}
+            on={m37}
+            onChange={(on) => {
+              updateItem(dayId, item.uid, methodPlanPatch(on, e, settings));
+              toast(on ? `${M37.label} activado` : 'Series normales');
+            }}
+          />
+        </div>
       )}
       <div className="grid grid-cols-2 gap-2 mt-4">
         <GhostButton onClick={onSwap}>

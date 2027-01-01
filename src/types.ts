@@ -103,10 +103,15 @@ export interface PlanSettings {
   warmup: boolean;
 }
 
+/** Métodos especiales de series. "m37": método 3/7 (bloques de 3-4-5-6-7 reps con 15 s de pausa). */
+export type TrainingMethod = 'm37';
+
 export interface PlanItem {
   uid: string;
   exerciseId: string;
+  /** Con un método, son los bloques (en el 3/7, cada bloque son 5 series). */
   sets: number;
+  method?: TrainingMethod;
   reps: string;
   restSec: number;
   /** Peso de la semana 1. La progresión semanal se aplica encima. */
@@ -145,6 +150,8 @@ export interface SessionSet {
   weightKg: number;
   reps: string;
   done: boolean;
+  /** Descanso tras esta serie, si no es el del ejercicio. */
+  restAfter?: number;
 }
 
 /** Cómo se sintió un ejercicio al terminarlo. */
@@ -157,6 +164,7 @@ export interface SessionItem {
   restSec: number;
   sets: SessionSet[];
   feel?: Feel;
+  method?: TrainingMethod;
 }
 
 export interface ActiveSession {
@@ -196,6 +204,7 @@ export interface CompletedExerciseLog {
   target?: string;
   plannedSets?: number;
   feel?: Feel;
+  method?: TrainingMethod;
 }
 
 export interface CompletedWorkout {

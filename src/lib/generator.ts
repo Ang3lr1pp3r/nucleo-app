@@ -359,6 +359,8 @@ export function estimateMinutes(day: PlanDay, week: number, withWarmup: boolean)
     const p = parseReps(it.reps);
     const work = p.kind === 'time' ? (p.value ?? 40) * (p.perSide ? 2 : 1) : p.kind === 'distance' ? 50 : 40;
     const sets = week >= 4 ? Math.max(1, it.sets - 1) : it.sets;
+    // 3/7: cada bloque son 5 series cortas con 15 s de pausa, y luego el descanso largo.
+    if (it.method === 'm37') return t + sets * (5 * 15 + 4 * 15 + it.restSec) + 45;
     return t + sets * (work + it.restSec) + 45;
   }, 0);
   const finisher = day.finisherPresetId ? HIIT_PRESETS.find((p) => p.id === day.finisherPresetId) : undefined;

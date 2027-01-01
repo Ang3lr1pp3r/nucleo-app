@@ -96,7 +96,8 @@ export function ProgressView({ onGoTrain }: { onGoTrain: () => void }) {
     plan.days.forEach((d) =>
       d.items.forEach((it) => {
         const g = EXERCISE_BY_ID[it.exerciseId]?.group;
-        if (g && g !== 'cuerpo') out[g] = (out[g] ?? 0) + setsForWeek(it.sets, week);
+        // Un bloque del 3/7 cuenta como unas 2 series efectivas.
+        if (g && g !== 'cuerpo') out[g] = (out[g] ?? 0) + setsForWeek(it.sets, week) * (it.method === 'm37' ? 2 : 1);
       })
     );
     return out;

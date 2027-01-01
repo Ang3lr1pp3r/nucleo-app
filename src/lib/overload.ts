@@ -1,6 +1,7 @@
 import type { CompletedExerciseLog, CompletedWorkout, EquipmentType, Exercise, Feel } from '../types.js';
 import { parseReps } from './reps.js';
 import { roundWeight } from './progression.js';
+import { m37Expected } from './methods.js';
 
 /**
  * Sobrecarga progresiva: mira las últimas sesiones de un ejercicio y decide si
@@ -37,9 +38,11 @@ interface Eval {
   sets: number;
   target: number;
   feel?: Feel;
+  m37?: boolean;
 }
 
 function evaluate(log: CompletedExerciseLog, fallbackTarget: string): Eval | null {
+  if (log.method === 'm37') return evaluateM37(log);
   const tp = parseReps(log.target ?? fallbackTarget);
   if (tp.kind !== 'reps' || !tp.value) return null;
   const kg = Math.max(0, ...log.sets.map((s) => Number(s.weightKg) || 0));
@@ -53,6 +56,18 @@ function evaluate(log: CompletedExerciseLog, fallbackTarget: string): Eval | nul
   const hitAll = atKg.length >= planned && reps.every((r) => r >= tp.value!);
   const ratio = reps.reduce((t, r) => t + Math.min(r, tp.value!), 0) / (planned * tp.value);
   return { kg, hitAll, ratio, sets: planned, target: tp.value, feel: log.feel };
+}
+
+/** En el 3/7 cada serie tiene su meta (3, 4, 5, 6, 7…). */
+function evaluateM37(log: CompletedExerciseLog): Eval | null {
+  const kg = Math.max(0, ...log.sets.map((s) => Number(s.weightKg) || 0));
+  if (kg <= 0) return null;
+  const planned = Math.max(log.sets.length, log.plannedSets ?? log.sets.length);
+  const expected = m37Expected(planned);
+  const reps = log.sets.map((s) => ((Number(s.weightKg) || 0) >= kg - 0.01 ? parseReps(s.reps).value ?? 0 : 0));
+  const hitAll = log.sets.length >= planned && reps.every((r, i) => r >= expected[i]);
+  const ratio = reps.reduce((t, r, i) => t + Math.min(r, expected[i]), 0) / expected.reduce((t, r) => t + r, 0);
+  return { kg, hitAll, ratio, sets: planned, target: 0, feel: log.feel, m37: true };
 }
 
 /** Siguiente peso disponible hacia arriba o hacia abajo. */
@@ -88,7 +103,8 @@ export function suggestNext(e: Exercise, workouts: CompletedWorkout[], target: s
   if (!last) return null;
   const prev = logs[1] ? evaluate(logs[1], target) : null;
   const samePrev = prev && Math.abs(prev.kg - last.kg) < 0.01 ? prev : null;
-  const done = `${last.sets}×${last.target} con ${fmt(last.kg)} kg`;
+  const goal = last.m37 ? `${Math.round(last.sets / 5)} ${last.sets > 5 ? 'bloques' : 'bloque'} del 3/7` : `${last.sets}×${last.target}`;
+  const done = `${goal} con ${fmt(last.kg)} kg`;
 
   if (last.hitAll && last.feel !== 'duro') {
     if (last.feel === 'facil' || samePrev?.hitAll) {
@@ -113,13 +129,13 @@ export function suggestNext(e: Exercise, workouts: CompletedWorkout[], target: s
         action: 'bajar',
         weightKg: kg,
         lastKg: last.kg,
-        reason: `Dos sesiones seguidas sin llegar a ${last.sets}×${last.target} con ${fmt(last.kg)} kg. Baja un poco y vuelve a construir.`
+        reason: `Dos sesiones seguidas sin llegar a ${goal} con ${fmt(last.kg)} kg. Baja un poco y vuelve a construir.`
       };
   }
   return {
     action: 'mantener',
     weightKg: last.kg,
     lastKg: last.kg,
-    reason: `Mantén ${fmt(last.kg)} kg hasta completar ${last.sets}×${last.target}.`
+    reason: `Mantén ${fmt(last.kg)} kg hasta completar ${goal}.`
   };
 }

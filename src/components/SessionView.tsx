@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRightLeft, ArrowUp, Check, ChevronDown, Equal, Flame, Maximize2, Minus, MoreHorizontal, Plus, Timer, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { EXERCISE_BY_ID } from '../data/catalog';
 import { HIIT_PRESETS } from '../data/programs';
@@ -11,6 +11,7 @@ import { ActiveSession, Exercise, Feel, SessionItem, SessionSet } from '../types
 import { alternativesFor, makeItem } from '../lib/generator';
 import { setsForWeek, weekFactor, weightForWeek } from '../lib/progression';
 import { FEEL_LABELS, OverloadSuggestion, suggestNext } from '../lib/overload';
+import { M37, M37_REPS_TEXT, m37Sets, methodPlanPatch } from '../lib/methods';
 import { buzz, playRestEndAlert, playTimerTone, unlockAudio } from '../utils/sound';
 import { ExerciseDetailSheet, ExercisePicker } from './ExerciseSheets';
 import { ExerciseThumb } from './MuscleFigure';
@@ -73,9 +74,10 @@ export function SessionView({
     updateSet(ii, si, { done: willBeDone });
     if (!willBeDone) return;
     const remaining = nextState.items.some((it) => it.sets.some((x) => !x.done));
-    if (remaining && item.restSec > 0) {
+    const restSec = item.sets[si].restAfter ?? item.restSec;
+    if (remaining && restSec > 0) {
       playTimerTone('rest', muted, soundStyle);
-      startRest(item.restSec, nextUp(nextState));
+      startRest(restSec, nextUp(nextState));
     } else if (!remaining) {
       patchSession((s) => ({ ...s, rest: null }));
       store.toast('¡Todas las series hechas! Pulsa Terminar');
@@ -88,6 +90,10 @@ export function SessionView({
       items: s.items.map((it, i) => {
         if (i !== ii) return it;
         const last = it.sets[it.sets.length - 1];
+        if (it.method === 'm37') {
+          const prev = it.sets.map((x, j) => (j === it.sets.length - 1 ? { ...x, restAfter: it.restSec } : x));
+          return { ...it, sets: [...prev, ...m37Sets(1, Number(last?.weightKg) || 0)] };
+        }
         return { ...it, sets: [...it.sets, { weightKg: last?.weightKg ?? 0, reps: last?.reps ?? it.targetReps, done: false }] };
       })
     }));
@@ -95,7 +101,16 @@ export function SessionView({
   const removeSet = (ii: number) =>
     patchSession((s) => ({
       ...s,
-      items: s.items.map((it, i) => (i !== ii || it.sets.length <= 1 ? it : { ...it, sets: it.sets.slice(0, -1) }))
+      items: s.items.map((it, i) => {
+        if (i !== ii || it.sets.length <= 1) return it;
+        if (it.method === 'm37') {
+          if (it.sets.length <= M37.reps.length) return it;
+          const sets = it.sets.slice(0, -M37.reps.length);
+          const { restAfter: _r, ...lastSet } = sets[sets.length - 1];
+          return { ...it, sets: [...sets.slice(0, -1), lastSet] };
+        }
+        return { ...it, sets: it.sets.slice(0, -1) };
+      })
     }));
 
   /* ------------------------- editar el entrenamiento ------------------------- */
@@ -112,6 +127,29 @@ export function SessionView({
     }));
     if (inPlan(it.uid) && session.week < 4) store.updateItem(session.dayId, it.uid, { weightKg: Math.round((kg / weekFactor(session.week)) * 100) / 100 });
     store.toast(`Peso actualizado a ${fmtNum(kg)} kg`);
+  };
+
+  /** Activa o quita el método 3/7 en las series pendientes de un ejercicio. */
+  const toggleM37 = (ii: number) => {
+    const it = session.items[ii];
+    const e = EXERCISE_BY_ID[it.exerciseId];
+    if (!e) return;
+    const on = it.method !== 'm37';
+    const doneSets = it.sets.filter((x) => x.done);
+    const kg = Number((it.sets.find((x) => !x.done) ?? it.sets[it.sets.length - 1])?.weightKg) || 0;
+    const base = makeItem(e, settings);
+    patchSession((s) => ({
+      ...s,
+      items: s.items.map((x, i) => {
+        if (i !== ii) return x;
+        if (on) return { ...x, method: 'm37', targetReps: M37_REPS_TEXT, restSec: M37.longRest, sets: [...doneSets, ...m37Sets(s.week >= 4 ? 1 : 2, kg)] };
+        const count = Math.max(1, setsForWeek(base.sets, s.week));
+        const { method: _m, ...rest } = x;
+        return { ...rest, targetReps: base.reps, restSec: base.restSec, sets: [...doneSets, ...Array.from({ length: count }, () => ({ weightKg: kg, reps: base.reps, done: false }))] };
+      })
+    }));
+    if (alsoPlan && inPlan(it.uid)) store.updateItem(session.dayId, it.uid, methodPlanPatch(on, e, settings));
+    store.toast(on ? `${M37.label}: 2 bloques de 3 a 7 reps` : 'Series normales');
   };
 
   const setFeel = (ii: number, feel: Feel) => patchSession((s) => ({ ...s, items: s.items.map((x, i) => (i === ii ? { ...x, feel } : x)) }));
@@ -278,7 +316,9 @@ export function SessionView({
                     <span className="flex-1 min-w-0">
                       <span className="block font-semibold leading-tight">{e.name}</span>
                       <span className="block text-xs text-muted mt-0.5">
-                        Meta {item.targetReps} · descanso {item.restSec} s · toca para ver la técnica
+                        {item.method === 'm37'
+                          ? `${M37.label} · 3-4-5-6-7 reps, ${M37.shortRest} s entre series y ${formatSeconds(item.restSec)} entre bloques`
+                          : `Meta ${item.targetReps} · descanso ${item.restSec} s · toca para ver la técnica`}
                       </span>
                     </span>
                   </button>
@@ -317,7 +357,16 @@ export function SessionView({
                   </thead>
                   <tbody>
                     {item.sets.map((s, si) => (
-                      <tr key={si} className={s.done ? 'text-acc' : ''}>
+                      <Fragment key={si}>
+                      {item.method === 'm37' && si % M37.reps.length === 0 && (
+                        <tr>
+                          <td colSpan={showKg ? 4 : 3} className="pt-2 pb-1 pl-1 text-[11px] font-bold uppercase tracking-wider text-acc">
+                            Bloque {si / M37.reps.length + 1}
+                            {si > 0 ? ` · tras ${formatSeconds(item.sets[si - 1].restAfter ?? item.restSec)} de descanso` : ` · ${M37.shortRest} s entre series`}
+                          </td>
+                        </tr>
+                      )}
+                      <tr className={s.done ? 'text-acc' : ''}>
                         <td className="font-bold pl-2 py-1 tabular-nums">{si + 1}</td>
                         {showKg && (
                           <td className="py-1 text-center">
@@ -349,16 +398,17 @@ export function SessionView({
                           </button>
                         </td>
                       </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>
                 <div className="flex items-center gap-2 mt-2">
                   <button type="button" onClick={() => addSet(ii)} className="h-9 px-3 rounded-full bg-surface-2 text-xs font-semibold inline-flex items-center gap-1">
-                    <Plus className="w-3.5 h-3.5" /> Serie
+                    <Plus className="w-3.5 h-3.5" /> {item.method === 'm37' ? 'Bloque' : 'Serie'}
                   </button>
-                  {item.sets.length > 1 && (
+                  {item.sets.length > (item.method === 'm37' ? M37.reps.length : 1) && (
                     <button type="button" onClick={() => removeSet(ii)} className="h-9 px-3 rounded-full bg-surface-2 text-xs font-semibold inline-flex items-center gap-1">
-                      <Minus className="w-3.5 h-3.5" /> Serie
+                      <Minus className="w-3.5 h-3.5" /> {item.method === 'm37' ? 'Bloque' : 'Serie'}
                     </button>
                   )}
                   {best > 0 && <span className="ml-auto text-xs text-muted tabular-nums">1RM estimado {fmtNum(best, 1)} kg</span>}
@@ -449,6 +499,17 @@ export function SessionView({
                 <ArrowDown className="w-4 h-4" /> Bajar
               </GhostButton>
             </div>
+            {(menuItem.method === 'm37' || parseReps(menuItem.targetReps).kind === 'reps') && (
+              <div className="flex items-center gap-3 rounded-2xl bg-surface-2 px-4 py-3 mt-3">
+                <div className="flex-1">
+                  <div className="font-semibold text-sm">{M37.label}</div>
+                  <div className="text-xs text-muted">
+                    2 bloques de 3, 4, 5, 6 y 7 reps con el mismo peso, {M37.shortRest} s entre series y 2:30 entre bloques. Usa un peso con el que harías unas 12 a 15 reps.
+                  </div>
+                </div>
+                <Toggle label={M37.label} on={menuItem.method === 'm37'} onChange={() => toggleM37(menuIdx)} />
+              </div>
+            )}
           </>
         )}
       </Sheet>
