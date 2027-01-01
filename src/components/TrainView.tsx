@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { CalendarRange, ChevronDown, ChevronUp, Flame, FolderOpen, MoreHorizontal, Play, Plus, RefreshCw, Settings2, SlidersHorizontal, Timer, TrendingUp } from 'lucide-react';
+import { CalendarRange, ChevronDown, ChevronUp, Flame, FolderOpen, MoreHorizontal, Play, Plus, RefreshCw, Settings2, SlidersHorizontal, Timer, TrendingDown, TrendingUp } from 'lucide-react';
 import { EXERCISE_BY_ID, GROUP_LABELS } from '../data/catalog';
 import { HIIT_PRESETS } from '../data/programs';
 import { WARMUPS_BY_KEY } from '../data/warmups';
 import { DAY_TYPES, estimateMinutes, groupsOfDay } from '../lib/generator';
 import { WEEK_INFO, setsForWeek, weekFactor, weightForWeek } from '../lib/progression';
+import { suggestNext } from '../lib/overload';
 import { useStore } from '../state/store';
 import { AddExerciseSheet, ExerciseDetailSheet, ItemEditorSheet, SwapSheet } from './ExerciseSheets';
 import { ExerciseThumb, MuscleFigure } from './MuscleFigure';
@@ -22,7 +23,7 @@ export function TrainView({
   onStart: (dayId: string) => void;
 }) {
   const store = useStore();
-  const { plan, week, setWeek, selectedDay: day, setSelectedDayId, settings, session } = store;
+  const { plan, week, setWeek, selectedDay: day, setSelectedDayId, settings, session, workouts } = store;
   const [planOpen, setPlanOpen] = useState(false);
   const [weekOpen, setWeekOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -219,6 +220,8 @@ export function TrainView({
           if (!e) return null;
           const kg = weightForWeek(it, week, e.equipment);
           const sets = setsForWeek(it.sets, week);
+          const sug = week < 4 ? suggestNext(e, workouts, it.reps) : null;
+          const up = sug && sug.action !== 'mantener' && Math.abs(sug.weightKg - kg) >= 0.01 && !(sug.action === 'subir' && kg >= sug.weightKg) ? sug : null;
           return (
             <li key={it.uid} className="flex items-center gap-3 py-2.5">
               <button type="button" onClick={() => setTechId(e.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
@@ -231,6 +234,12 @@ export function TrainView({
                     </b>
                     {kg > 0 ? ` · ${fmtNum(kg)} kg` : ''} · {it.restSec} s
                   </span>
+                  {up && (
+                    <span className={`inline-flex items-center gap-1 mt-0.5 text-xs font-bold ${up.action === 'subir' ? 'text-acc' : 'text-danger'}`}>
+                      {up.action === 'subir' ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
+                      {up.action === 'subir' ? 'Toca subir' : 'Conviene bajar'} a {fmtNum(up.weightKg)} kg
+                    </span>
+                  )}
                 </span>
               </button>
               <button

@@ -176,6 +176,21 @@ function Shell() {
                 </div>
               ))}
             </div>
+            {summary.nextUps.length > 0 && (
+              <div className="mt-4 rounded-2xl bg-accent-soft p-3 text-left">
+                <div className="text-sm font-bold text-acc">La próxima vez sube de peso en:</div>
+                <ul className="mt-1.5 space-y-1 text-sm">
+                  {summary.nextUps.map((n) => (
+                    <li key={n.name} className="flex justify-between gap-3">
+                      <span className="min-w-0 truncate">{n.name}</span>
+                      <b className="tabular-nums shrink-0">
+                        {fmtNum(n.fromKg)} → {fmtNum(n.toKg)} kg
+                      </b>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {summary.records.length > 0 && (
               <p className="text-sm mt-4">
                 Nuevas marcas de peso: <b className="text-acc">{summary.records.join(', ')}</b>

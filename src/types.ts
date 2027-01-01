@@ -147,12 +147,16 @@ export interface SessionSet {
   done: boolean;
 }
 
+/** Cómo se sintió un ejercicio al terminarlo. */
+export type Feel = 'facil' | 'justo' | 'duro';
+
 export interface SessionItem {
   uid: string;
   exerciseId: string;
   targetReps: string;
   restSec: number;
   sets: SessionSet[];
+  feel?: Feel;
 }
 
 export interface ActiveSession {
@@ -188,6 +192,10 @@ export interface CompletedExerciseLog {
   exerciseName: string;
   equipment: EquipmentType;
   sets: CompletedSetLog[];
+  /** Meta de repeticiones de ese día y series planificadas (desde la versión con sobrecarga). */
+  target?: string;
+  plannedSets?: number;
+  feel?: Feel;
 }
 
 export interface CompletedWorkout {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowRightLeft, ArrowUp, Check, ChevronDown, Flame, Maximize2, Minus, MoreHorizontal, Plus, Timer, Trash2, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowRightLeft, ArrowUp, Check, ChevronDown, Equal, Flame, Maximize2, Minus, MoreHorizontal, Plus, Timer, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { EXERCISE_BY_ID } from '../data/catalog';
 import { HIIT_PRESETS } from '../data/programs';
 import { WARMUPS_BY_KEY } from '../data/warmups';
@@ -7,9 +7,10 @@ import { useNow } from '../hooks/useNow';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { parseReps, repsForOneRm, unitLabel, formatSeconds } from '../lib/reps';
 import { useStore, WorkoutSummary } from '../state/store';
-import { ActiveSession, Exercise, SessionItem, SessionSet } from '../types';
+import { ActiveSession, Exercise, Feel, SessionItem, SessionSet } from '../types';
 import { alternativesFor, makeItem } from '../lib/generator';
-import { setsForWeek, weightForWeek } from '../lib/progression';
+import { setsForWeek, weekFactor, weightForWeek } from '../lib/progression';
+import { FEEL_LABELS, OverloadSuggestion, suggestNext } from '../lib/overload';
 import { buzz, playRestEndAlert, playTimerTone, unlockAudio } from '../utils/sound';
 import { ExerciseDetailSheet, ExercisePicker } from './ExerciseSheets';
 import { ExerciseThumb } from './MuscleFigure';
@@ -38,7 +39,7 @@ export function SessionView({
   onFinished: (summary: WorkoutSummary | null) => void;
 }) {
   const store = useStore();
-  const { session, patchSession, startRest, plan, settings, lastSetsFor, muted, soundStyle } = store;
+  const { session, patchSession, startRest, plan, settings, lastSetsFor, muted, soundStyle, workouts } = store;
   const [techId, setTechId] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [menuIdx, setMenuIdx] = useState<number | null>(null);
@@ -101,6 +102,19 @@ export function SessionView({
 
   const planDay = plan.days.find((d) => d.id === session.dayId);
   const inPlan = (uid: string) => Boolean(planDay?.items.some((i) => i.uid === uid));
+
+  /** Pone un peso en las series pendientes y lo guarda como base del plan para las próximas semanas. */
+  const applyWeight = (ii: number, kg: number) => {
+    const it = session.items[ii];
+    patchSession((s) => ({
+      ...s,
+      items: s.items.map((x, i) => (i !== ii ? x : { ...x, sets: x.sets.map((st) => (st.done ? st : { ...st, weightKg: kg })) }))
+    }));
+    if (inPlan(it.uid) && session.week < 4) store.updateItem(session.dayId, it.uid, { weightKg: Math.round((kg / weekFactor(session.week)) * 100) / 100 });
+    store.toast(`Peso actualizado a ${fmtNum(kg)} kg`);
+  };
+
+  const setFeel = (ii: number, feel: Feel) => patchSession((s) => ({ ...s, items: s.items.map((x, i) => (i === ii ? { ...x, feel } : x)) }));
 
   /** Prepara un ejercicio nuevo con la prescripción del plan y la progresión de la semana. */
   const toSessionItem = (e: Exercise, keep?: { sets: number; restSec: number }): SessionItem => {
@@ -285,6 +299,13 @@ export function SessionView({
                     Última vez: {last.map((s) => `${Number(s.weightKg) > 0 ? fmtNum(Number(s.weightKg)) + '×' : ''}${s.reps}`).join(' · ')}
                   </div>
                 )}
+                {!allDone && session.week < 4 && (
+                  <OverloadHint
+                    sug={suggestNext(e, workouts, item.targetReps)}
+                    currentKg={Number((item.sets.find((x) => !x.done) ?? item.sets[item.sets.length - 1])?.weightKg) || 0}
+                    onApply={(kg) => applyWeight(ii, kg)}
+                  />
+                )}
                 <table className="w-full mt-3 text-sm">
                   <thead>
                     <tr className="text-[11px] uppercase tracking-wider text-dim">
@@ -342,6 +363,26 @@ export function SessionView({
                   )}
                   {best > 0 && <span className="ml-auto text-xs text-muted tabular-nums">1RM estimado {fmtNum(best, 1)} kg</span>}
                 </div>
+                {allDone && showKg && parseReps(item.targetReps).kind === 'reps' && (
+                  <div className="mt-3 rounded-2xl bg-surface-2 p-3">
+                    <div className="text-sm font-semibold">¿Cómo te fue con este peso?</div>
+                    <div className="text-xs text-muted">Fácil: te sobraban 2 o más reps. Me costó: no pudiste con todas o perdiste la técnica.</div>
+                    <div className="grid grid-cols-3 gap-1.5 mt-2" role="radiogroup" aria-label={`Cómo te fue en ${e.name}`}>
+                      {(Object.keys(FEEL_LABELS) as Feel[]).map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          role="radio"
+                          aria-checked={item.feel === f}
+                          onClick={() => setFeel(ii, f)}
+                          className={`h-11 px-2 rounded-xl text-sm font-bold ${item.feel === f ? 'bg-accent text-accent-ink' : 'bg-surface text-muted'}`}
+                        >
+                          {FEEL_LABELS[f]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </article>
             );
           })}
@@ -486,6 +527,32 @@ export function SessionView({
 }
 
 /** Campo numérico que acepta coma decimal y solo guarda valores válidos. */
+function OverloadHint({ sug, currentKg, onApply }: { sug: OverloadSuggestion | null; currentKg: number; onApply: (kg: number) => void }) {
+  if (!sug) return null;
+  const same = Math.abs(currentKg - sug.weightKg) < 0.01;
+  const Icon = sug.action === 'subir' ? TrendingUp : sug.action === 'bajar' ? TrendingDown : Equal;
+  let title: string;
+  if (sug.action === 'subir') title = currentKg >= sug.weightKg ? `Toca subir: hoy ${fmtNum(currentKg)} kg` : `Sube a ${fmtNum(sug.weightKg)} kg`;
+  else if (sug.action === 'bajar') title = `Baja a ${fmtNum(sug.weightKg)} kg`;
+  else title = `Mantén ${fmtNum(sug.weightKg)} kg`;
+  const canApply = !same && !(sug.action === 'subir' && currentKg >= sug.weightKg);
+  const tone = sug.action === 'subir' ? 'bg-accent-soft text-acc' : sug.action === 'bajar' ? 'bg-danger/10 text-danger' : 'bg-surface-2 text-muted';
+  return (
+    <div className={`mt-2 rounded-2xl px-3 py-2.5 flex items-center gap-2.5 ${tone}`}>
+      <Icon className="w-5 h-5 shrink-0" />
+      <div className="flex-1 min-w-0">
+        <div className="text-sm font-bold">{title}</div>
+        <div className="text-xs opacity-90 text-text/80">{sug.reason}</div>
+      </div>
+      {canApply && (
+        <button type="button" onClick={() => onApply(sug.weightKg)} className="h-9 px-3 shrink-0 rounded-full bg-accent text-accent-ink text-xs font-extrabold">
+          Usar {fmtNum(sug.weightKg)} kg
+        </button>
+      )}
+    </div>
+  );
+}
+
 function NumberField({ value, onCommit, label, done }: { value: number; onCommit: (v: number) => void; label: string; done: boolean }) {
   const [draft, setDraft] = useState(String(value).replace('.', ','));
   const [lastValue, setLastValue] = useState(value);

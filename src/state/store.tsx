@@ -17,6 +17,7 @@ import { initialPlan, initialSettings } from '../lib/migrate';
 import { setsForWeek, weightForWeek } from '../lib/progression';
 import { repsForVolume } from '../lib/reps';
 import { localISO } from '../lib/dates';
+import { suggestNext } from '../lib/overload';
 import { AlertVolume, SoundStyle } from '../utils/sound';
 import { AccentId, DEFAULT_ACCENT, isAccentId } from '../data/palettes';
 import { useNutritionState } from './nutrition';
@@ -35,6 +36,8 @@ const DEFAULT_DEFICIT: DeficitProfile = {
 export interface WorkoutSummary {
   workout: CompletedWorkout;
   records: string[];
+  /** Ejercicios en los que toca subir de peso la próxima vez. */
+  nextUps: { name: string; fromKg: number; toKg: number }[];
 }
 
 function useStoreValue() {
@@ -303,7 +306,10 @@ function useStoreValue() {
         exerciseId: item.exerciseId,
         exerciseName: e?.name ?? item.exerciseId,
         equipment: e?.equipment ?? 'mancuernas',
-        sets: done.map((s) => ({ weightKg: Number(s.weightKg) || 0, reps: String(s.reps) }))
+        sets: done.map((s) => ({ weightKg: Number(s.weightKg) || 0, reps: String(s.reps) })),
+        target: item.targetReps,
+        plannedSets: item.sets.length,
+        ...(item.feel ? { feel: item.feel } : {})
       });
     });
     const minutes = Math.max(1, Math.round((Date.now() - session.startedAt) / 60000));
@@ -321,7 +327,13 @@ function useStoreValue() {
     };
     if (setsDone > 0) setWorkouts((prev) => [workout, ...prev]);
     setSession(null);
-    return setsDone > 0 ? { workout, records } : null;
+    const history = [workout, ...workouts];
+    const nextUps = exercises.flatMap((x) => {
+      const e = EXERCISE_BY_ID[x.exerciseId];
+      const sug = e ? suggestNext(e, history, x.target ?? '') : null;
+      return sug?.action === 'subir' ? [{ name: x.exerciseName, fromKg: sug.lastKg, toKg: sug.weightKg }] : [];
+    });
+    return setsDone > 0 ? { workout, records, nextUps } : null;
   }, [session, workouts, measurements, deficit.weightKg, setWorkouts, setSession]);
 
   const discardSession = useCallback(() => setSession(null), [setSession]);
